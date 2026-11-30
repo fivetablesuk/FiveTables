@@ -30,14 +30,14 @@ export function SiteHeader() {
           <Link href="/experiences" className={navLinkClass}>
             Experiences
           </Link>
-          <Link href="/#early-access" className={navLinkClass}>
+          <Link href="/membership" className={navLinkClass}>
             Membership
           </Link>
         </nav>
 
         <div className="relative z-[60] flex items-center gap-3">
           <Link
-            href="/#early-access"
+            href="/login"
             className="relative hidden shrink-0 items-center justify-center border border-primary/80 px-3 py-2 text-[0.55rem] tracking-[0.16em] text-primary uppercase transition-colors hover:border-primary hover:bg-primary hover:text-primary-foreground focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-4 focus-visible:outline-ring sm:px-4 sm:text-[0.62rem] sm:tracking-[0.2em] lg:inline-flex"
           >
             Member Login

@@ -10,11 +10,35 @@ export const metadata: Metadata = {
 };
 
 const TABLES = [
-  { numeral: "I", name: "Medicine & Dentistry" },
-  { numeral: "II", name: "Law & Legal Services" },
-  { numeral: "III", name: "Banking, Finance & FinTech" },
-  { numeral: "IV", name: "Technology & Engineering" },
-  { numeral: "V", name: "Business & Leadership" },
+  {
+    numeral: "I",
+    name: "Medicine & Dentistry",
+    roles: "Doctors · Dentists · Surgeons · Healthcare Leaders",
+  },
+  {
+    numeral: "II",
+    name: "Law & Legal Services",
+    roles:
+      "Solicitors · Barristers · In-House Counsel · Legal Professionals",
+  },
+  {
+    numeral: "III",
+    name: "Banking, Finance & FinTech",
+    roles:
+      "Banking · Accounting · Investment · Private Equity · Venture Capital · Wealth Management · FinTech",
+  },
+  {
+    numeral: "IV",
+    name: "Technology & Engineering",
+    roles:
+      "Software · Artificial Intelligence · Cybersecurity · Data · Mechanical · Civil · Electrical Engineering",
+  },
+  {
+    numeral: "V",
+    name: "Business & Leadership",
+    roles:
+      "Executives · Directors · Founders · Entrepreneurs · Business Owners · Consulting · Education Leaders",
+  },
 ] as const;
 
 export default function TheFiveTablesPage() {
@@ -23,71 +47,69 @@ export default function TheFiveTablesPage() {
       <SiteHeader />
 
       <main>
-        <section className="px-4 pb-16 pt-[8.5rem] text-center sm:px-6 sm:pb-20 sm:pt-40 md:px-10">
-          <div className="mx-auto max-w-[52rem]">
-            <p className="mb-6 text-[0.65rem] font-normal tracking-[0.42em] text-primary uppercase sm:mb-7">
-              The Tables
+        <section className="px-6 pb-[4.5rem] pt-[8.5rem] text-center sm:pb-24 sm:pt-40">
+          <div className="mx-auto max-w-[44rem]">
+            <p className="mb-7 text-[0.65rem] font-normal tracking-[0.42em] text-primary uppercase">
+              The Five Tables
             </p>
-            <h1 className="mb-6 font-serif text-[clamp(2.2rem,5.5vw,3.5rem)] font-normal leading-[1.12] text-[#F5F0E8] sm:mb-7">
+            <h1 className="mb-7 font-serif text-[clamp(2.35rem,6vw,3.6rem)] font-normal leading-[1.12] text-[#F5F0E8]">
               Five Sectors. One Community.
             </h1>
-            <p className="mx-auto max-w-[36rem] text-[0.92rem] font-light leading-[1.75] text-[#B8B2A6]">
+            <div
+              className="mx-auto mb-7 h-px w-16 bg-gradient-to-r from-transparent via-primary to-transparent"
+              aria-hidden
+            />
+            <p className="mx-auto max-w-[34rem] text-[0.95rem] font-light leading-[1.75] text-[#C8C2B6]">
               Every member has a professional home within Five Tables and access
               to a wider cross-sector community.
             </p>
           </div>
+        </section>
 
-          <div className="mx-auto mt-14 w-full max-w-[68rem] border border-white/[0.12] sm:mt-16 md:mt-20">
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5">
-              {TABLES.map((table, index) => (
-                <article
-                  key={table.numeral}
-                  className={`flex flex-col items-center px-5 py-10 text-center sm:px-4 sm:py-12 md:px-5 md:py-14 ${
-                    index > 0 ? "border-t border-white/[0.12] sm:border-t-0" : ""
-                  } ${
-                    index % 2 === 1 ? "sm:border-l sm:border-white/[0.12]" : ""
-                  } ${
-                    index > 0
-                      ? "lg:border-t-0 lg:border-l lg:border-white/[0.12]"
-                      : "lg:border-l-0"
-                  } ${index === 4 ? "sm:col-span-2 lg:col-span-1" : ""}`}
-                >
-                  <p className="mb-4 text-[0.58rem] font-normal tracking-[0.36em] text-primary uppercase">
-                    Table
-                  </p>
-                  <span className="mb-5 font-serif text-[2.75rem] font-light leading-none text-primary sm:text-[3rem]">
-                    {table.numeral}
-                  </span>
-                  <div className="mb-5 h-px w-8 bg-primary" aria-hidden />
-                  <h2 className="max-w-[11rem] font-serif text-[1.05rem] font-normal leading-snug text-[#F5F0E8] sm:text-[1.1rem]">
+        <section className="px-6">
+          <div className="mx-auto w-full max-w-[38rem]">
+            {TABLES.map((table) => (
+              <article
+                key={table.numeral}
+                className="flex items-start gap-7 border-t border-white/[0.08] py-12 first:border-t sm:gap-10 sm:py-14"
+              >
+                <span className="w-10 shrink-0 font-serif text-[2.85rem] font-light leading-none text-primary sm:w-12 sm:text-[3.35rem]">
+                  {table.numeral}
+                </span>
+                <div className="min-w-0 flex-1 pt-1.5 sm:pt-2.5">
+                  <h2 className="mb-3 font-serif text-[1.4rem] font-normal leading-none tracking-[0.01em] text-primary sm:text-[1.55rem]">
                     {table.name}
                   </h2>
-                </article>
-              ))}
-            </div>
+                  <p className="font-serif text-[0.92rem] font-light italic leading-[1.7] text-[#9A948A]">
+                    {table.roles}
+                  </p>
+                </div>
+              </article>
+            ))}
+            <div className="border-t border-white/[0.08]" aria-hidden />
           </div>
         </section>
 
-        <section className="border-y border-white/[0.12] px-4 py-20 text-center sm:px-6 sm:py-24 md:px-10 md:py-28">
-          <div className="mx-auto max-w-[40rem]">
+        <section className="border-y border-white/[0.12] px-6 py-24 text-center sm:py-28">
+          <div className="mx-auto max-w-[38rem]">
             <p className="mb-7 text-[0.65rem] font-normal tracking-[0.42em] text-[#F5F0E8]/80 uppercase">
               The Exchange
             </p>
-            <h2 className="mb-6 font-serif text-[clamp(2rem,4.5vw,2.85rem)] font-normal leading-[1.15] text-[#F5F0E8]">
+            <h2 className="mb-6 font-serif text-[clamp(2.1rem,5vw,2.85rem)] font-normal leading-[1.12] text-[#F5F0E8]">
               Five Tables. One Centre.
             </h2>
-            <p className="mx-auto mb-7 max-w-[32rem] font-serif text-[1.05rem] leading-relaxed text-[#F5F0E8]/92 sm:text-[1.1rem]">
+            <p className="mx-auto mb-6 max-w-[30rem] font-serif text-[1.05rem] leading-relaxed text-[#F5F0E8]/90">
               Your Table is where you begin. The Exchange is where everyone
               meets.
             </p>
-            <p className="mx-auto mb-10 max-w-[36rem] font-serif text-[0.95rem] font-light leading-[1.8] text-[#A8A29A]">
+            <p className="mx-auto mb-10 max-w-[34rem] font-serif text-[0.95rem] font-light leading-[1.8] text-[#A8A29A]">
               The Exchange is the shared centre where members from different
               sectors come together for cross-sector relationships, new
               perspectives, knowledge-sharing and collaboration. It is not a
               sixth professional sector.
             </p>
-            <p className="mx-auto mb-10 max-w-[34rem] text-[0.62rem] font-normal tracking-[0.28em] text-[#F5F0E8]/90 uppercase sm:text-[0.65rem]">
-              Your table is your professional home. Five Tables is your wider
+            <p className="mx-auto mb-10 text-[0.65rem] font-normal tracking-[0.28em] text-[#F5F0E8] uppercase">
+              Your Table is your professional home. Five Tables is your wider
               community.
             </p>
             <Link
@@ -97,6 +119,15 @@ export default function TheFiveTablesPage() {
               Meet Our Founding Table Hosts →
             </Link>
           </div>
+        </section>
+
+        <section className="px-6 py-20 text-center sm:py-24">
+          <Link
+            href="/membership"
+            className="inline-flex min-w-[260px] items-center justify-center bg-primary px-8 py-3.5 text-[0.68rem] font-normal tracking-[0.28em] text-primary-foreground uppercase transition-colors hover:bg-transparent hover:text-primary hover:outline hover:outline-1 hover:outline-primary focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-4 focus-visible:outline-ring"
+          >
+            Apply for Membership
+          </Link>
         </section>
       </main>
 
