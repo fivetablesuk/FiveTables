@@ -5,7 +5,7 @@ import {
   MembersArea,
   MembersPending,
 } from "@/components/members/members-area";
-import { getMemberSession } from "@/lib/auth";
+import { getMemberSession, listPendingMembers } from "@/lib/auth";
 
 export const metadata: Metadata = {
   title: "Members’ Area",
@@ -20,7 +20,10 @@ async function MembersGate() {
     return <MembersPending session={session} />;
   }
 
-  return <MembersArea session={session} />;
+  const pending =
+    session.role === "admin" ? await listPendingMembers() : [];
+
+  return <MembersArea session={session} initialPending={pending} />;
 }
 
 export default function MembersPage() {

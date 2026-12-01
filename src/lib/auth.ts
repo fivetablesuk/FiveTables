@@ -1,5 +1,9 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
+import { eq } from "drizzle-orm";
 import { cookies } from "next/headers";
+import { db } from "@/db";
+import { members, type Member } from "@/db/schema";
+import { verifyPassword } from "@/lib/password";
 
 export const MEMBER_SESSION_COOKIE = "ft_member_session";
 
@@ -7,6 +11,7 @@ export type MemberRole = "admin" | "host" | "member";
 export type MemberStatus = "approved" | "pending";
 
 export type MemberSession = {
+  id: string;
   email: string;
   name: string;
   firstName: string;
@@ -15,16 +20,6 @@ export type MemberSession = {
   table: string;
   tableName: string;
   initials: string;
-};
-
-type MemberCredential = {
-  email: string;
-  password: string;
-  name: string;
-  role: MemberRole;
-  status: MemberStatus;
-  table: string;
-  tableName: string;
 };
 
 function getAuthSecret() {
@@ -46,51 +41,17 @@ function firstNameFromName(name: string) {
   return name.trim().split(/\s+/).filter(Boolean)[0] || "Member";
 }
 
-function parseUsersFromEnv(): MemberCredential[] {
-  const raw = process.env.MEMBER_USERS?.trim();
-  if (raw) {
-    try {
-      const parsed = JSON.parse(raw) as MemberCredential[];
-      if (Array.isArray(parsed)) {
-        return parsed.filter(
-          (user) => user?.email && user?.password && user?.name,
-        );
-      }
-    } catch {
-      // fall through to single-user env
-    }
-  }
-
-  const email = process.env.MEMBER_EMAIL?.trim();
-  const password = process.env.MEMBER_PASSWORD;
-  const name = process.env.MEMBER_NAME?.trim() || "Member";
-
-  if (!email || !password) return [];
-
-  return [
-    {
-      email,
-      password,
-      name,
-      role: (process.env.MEMBER_ROLE as MemberRole) || "admin",
-      status: (process.env.MEMBER_STATUS as MemberStatus) || "approved",
-      table: process.env.MEMBER_TABLE?.trim() || "V",
-      tableName:
-        process.env.MEMBER_TABLE_NAME?.trim() || "Business & Leadership",
-    },
-  ];
-}
-
-function toSession(user: MemberCredential): MemberSession {
+export function toMemberSession(member: Member): MemberSession {
   return {
-    email: user.email.toLowerCase(),
-    name: user.name,
-    firstName: firstNameFromName(user.name),
-    role: user.role || "member",
-    status: user.status || "approved",
-    table: user.table || "V",
-    tableName: user.tableName || "Business & Leadership",
-    initials: initialsFromName(user.name),
+    id: member.id,
+    email: member.email.toLowerCase(),
+    name: member.name,
+    firstName: firstNameFromName(member.name),
+    role: (member.role as MemberRole) || "member",
+    status: (member.status as MemberStatus) || "pending",
+    table: member.tableRoman || "V",
+    tableName: member.tableName || "Business & Leadership",
+    initials: initialsFromName(member.name),
   };
 }
 
@@ -119,32 +80,27 @@ function decodeSession(token: string | undefined): MemberSession | null {
     const session = JSON.parse(
       Buffer.from(payload, "base64url").toString("utf8"),
     ) as MemberSession;
-    if (!session?.email || !session?.name) return null;
+    if (!session?.email || !session?.name || !session?.id) return null;
     return session;
   } catch {
     return null;
   }
 }
 
-function safeEqual(a: string, b: string) {
-  const left = Buffer.from(a);
-  const right = Buffer.from(b);
-  if (left.length !== right.length) return false;
-  return timingSafeEqual(left, right);
-}
-
-export function authenticateMember(
+export async function authenticateMember(
   email: string,
   password: string,
-): MemberSession | null {
-  const users = parseUsersFromEnv();
+): Promise<MemberSession | null> {
   const normalized = email.trim().toLowerCase();
-  const match = users.find(
-    (user) =>
-      user.email.toLowerCase() === normalized &&
-      safeEqual(user.password, password),
-  );
-  return match ? toSession(match) : null;
+  const [member] = await db
+    .select()
+    .from(members)
+    .where(eq(members.email, normalized))
+    .limit(1);
+
+  if (!member) return null;
+  if (!verifyPassword(password, member.passwordHash)) return null;
+  return toMemberSession(member);
 }
 
 export async function createMemberSession(session: MemberSession) {
@@ -168,6 +124,17 @@ export async function getMemberSession(): Promise<MemberSession | null> {
   return decodeSession(store.get(MEMBER_SESSION_COOKIE)?.value);
 }
 
-export function hasMemberCredentialsConfigured() {
-  return parseUsersFromEnv().length > 0;
+export async function listPendingMembers() {
+  return db
+    .select({
+      id: members.id,
+      name: members.name,
+      email: members.email,
+      sector: members.sector,
+      tableRoman: members.tableRoman,
+      tableName: members.tableName,
+      createdAt: members.createdAt,
+    })
+    .from(members)
+    .where(eq(members.status, "pending"));
 }

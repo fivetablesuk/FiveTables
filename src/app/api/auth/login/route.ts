@@ -1,21 +1,7 @@
 import { NextResponse } from "next/server";
-import {
-  authenticateMember,
-  createMemberSession,
-  hasMemberCredentialsConfigured,
-} from "@/lib/auth";
+import { authenticateMember, createMemberSession } from "@/lib/auth";
 
 export async function POST(request: Request) {
-  if (!hasMemberCredentialsConfigured()) {
-    return NextResponse.json(
-      {
-        error:
-          "Member login is not configured yet. Add MEMBER_EMAIL and MEMBER_PASSWORD to the environment.",
-      },
-      { status: 503 },
-    );
-  }
-
   let body: { email?: string; password?: string };
   try {
     body = (await request.json()) as { email?: string; password?: string };
@@ -33,14 +19,22 @@ export async function POST(request: Request) {
     );
   }
 
-  const session = authenticateMember(email, password);
-  if (!session) {
+  try {
+    const session = await authenticateMember(email, password);
+    if (!session) {
+      return NextResponse.json(
+        { error: "Invalid email or password." },
+        { status: 401 },
+      );
+    }
+
+    await createMemberSession(session);
+    return NextResponse.json({ ok: true, session });
+  } catch (error) {
+    console.error("login failed", error);
     return NextResponse.json(
-      { error: "Invalid email or password." },
-      { status: 401 },
+      { error: "Unable to sign in right now." },
+      { status: 500 },
     );
   }
-
-  await createMemberSession(session);
-  return NextResponse.json({ ok: true, session });
 }

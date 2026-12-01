@@ -13,6 +13,16 @@ import {
   type DiscussionPost,
 } from "@/lib/members-directory";
 
+export type PendingApproval = {
+  id: string;
+  name: string;
+  email: string;
+  sector: string | null;
+  tableRoman: string;
+  tableName: string;
+  createdAt: string | Date;
+};
+
 type Tab =
   | "Overview"
   | "Experiences"
@@ -142,7 +152,13 @@ function monthLabel() {
   }).format(new Date());
 }
 
-export function MembersArea({ session }: { session: MemberSession }) {
+export function MembersArea({
+  session,
+  initialPending = [],
+}: {
+  session: MemberSession;
+  initialPending?: PendingApproval[];
+}) {
   const router = useRouter();
   const [tab, setTab] = useState<Tab>("Overview");
   const [saved, setSaved] = useState<string[]>([]);
@@ -156,6 +172,8 @@ export function MembersArea({ session }: { session: MemberSession }) {
     useState<DiscussionPost[]>(INITIAL_DISCUSSIONS);
   const [draft, setDraft] = useState({ title: "", body: "" });
   const [signingOut, setSigningOut] = useState(false);
+  const [pending, setPending] = useState<PendingApproval[]>(initialPending);
+  const [approvalBusyId, setApprovalBusyId] = useState<string | null>(null);
 
   const isAdmin = session.role === "admin";
   const experience = EXPERIENCES.find((item) => item.slug === selectedExperience);
@@ -207,6 +225,28 @@ export function MembersArea({ session }: { session: MemberSession }) {
       ...current,
     ]);
     setDraft({ title: "", body: "" });
+  }
+
+  async function handleApproval(
+    id: string,
+    action: "approve" | "reject",
+  ) {
+    setApprovalBusyId(id);
+    try {
+      const response = await fetch("/api/auth/approvals", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id, action }),
+      });
+      const data = (await response.json()) as {
+        pending?: PendingApproval[];
+      };
+      if (response.ok && data.pending) {
+        setPending(data.pending);
+      }
+    } finally {
+      setApprovalBusyId(null);
+    }
   }
 
   function ExperienceCard({
@@ -642,7 +682,52 @@ export function MembersArea({ session }: { session: MemberSession }) {
                 "Approvals",
                 "People who have created an account and are waiting for access.",
               )}
-              <p className="member-empty">No one is waiting for approval.</p>
+              {pending.length === 0 ? (
+                <p className="member-empty">No one is waiting for approval.</p>
+              ) : (
+                <div className="member-discussion-list">
+                  {pending.map((person) => (
+                    <article
+                      key={person.id}
+                      className="member-person"
+                      style={{
+                        display: "grid",
+                        gridTemplateColumns: "minmax(0, 1fr) auto",
+                        alignItems: "center",
+                        gap: 16,
+                      }}
+                    >
+                      <div>
+                        <h2>{person.name || "No name given"}</h2>
+                        <p>{person.email}</p>
+                        <span className="member-label">
+                          {person.tableName || person.sector || "No Table chosen"}{" "}
+                          · Joined{" "}
+                          {new Date(person.createdAt).toLocaleDateString("en-GB")}
+                        </span>
+                      </div>
+                      <div style={{ display: "flex", gap: 8 }}>
+                        <button
+                          type="button"
+                          className="member-chip"
+                          disabled={approvalBusyId === person.id}
+                          onClick={() => handleApproval(person.id, "approve")}
+                        >
+                          Approve
+                        </button>
+                        <button
+                          type="button"
+                          className="member-back"
+                          disabled={approvalBusyId === person.id}
+                          onClick={() => handleApproval(person.id, "reject")}
+                        >
+                          Reject
+                        </button>
+                      </div>
+                    </article>
+                  ))}
+                </div>
+              )}
             </>
           ) : null}
 
