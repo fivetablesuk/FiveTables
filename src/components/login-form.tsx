@@ -89,15 +89,22 @@ export function LoginForm() {
         </button>
       </form>
 
-      <button
-        type="button"
-        className="mt-6 text-[0.68rem] tracking-[0.14em] text-[#8A847A] uppercase transition-colors hover:text-primary"
+      <Link
+        href="/forgot-password"
+        className="mt-6 inline-block text-[0.68rem] tracking-[0.14em] text-[#8A847A] uppercase transition-colors hover:text-primary"
       >
         Forgot your password?
-      </button>
+      </Link>
 
       <p className="mt-10 text-[0.8rem] font-light leading-6 text-[#8A847A]">
-        Not a member yet?{" "}
+        Need an account?{" "}
+        <Link
+          href="/register"
+          className="text-primary underline-offset-4 transition-colors hover:text-foreground hover:underline"
+        >
+          Create account
+        </Link>
+        {" · "}
         <Link
           href="/apply"
           className="text-primary underline-offset-4 transition-colors hover:text-foreground hover:underline"

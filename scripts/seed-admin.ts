@@ -32,6 +32,8 @@ async function main() {
       .set({
         passwordHash: hashPassword(password),
         name,
+        profession: "Founding Admin",
+        city: "London",
         role: "admin",
         status: "approved",
         tableRoman: "V",
@@ -48,6 +50,8 @@ async function main() {
     email,
     passwordHash: hashPassword(password),
     name,
+    profession: "Founding Admin",
+    city: "London",
     role: "admin",
     status: "approved",
     tableRoman: "V",

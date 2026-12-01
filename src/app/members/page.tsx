@@ -6,6 +6,11 @@ import {
   MembersPending,
 } from "@/components/members/members-area";
 import { getMemberSession, listPendingMembers } from "@/lib/auth";
+import {
+  listApprovedDirectory,
+  listDiscussions,
+  listSavedExperienceSlugs,
+} from "@/lib/members-queries";
 
 export const metadata: Metadata = {
   title: "Members’ Area",
@@ -20,10 +25,29 @@ async function MembersGate() {
     return <MembersPending session={session} />;
   }
 
-  const pending =
-    session.role === "admin" ? await listPendingMembers() : [];
+  const [pending, directory, discussionPosts, saved] = await Promise.all([
+    session.role === "admin" ? listPendingMembers() : Promise.resolve([]),
+    listApprovedDirectory(),
+    listDiscussions(),
+    listSavedExperienceSlugs(session.id),
+  ]);
 
-  return <MembersArea session={session} initialPending={pending} />;
+  return (
+    <MembersArea
+      session={session}
+      initialPending={pending}
+      directory={directory}
+      initialDiscussions={discussionPosts.map((post) => ({
+        id: post.id,
+        author: post.author,
+        table: post.table,
+        title: post.title,
+        body: post.body,
+        replies: post.replies,
+      }))}
+      initialSaved={saved}
+    />
+  );
 }
 
 export default function MembersPage() {

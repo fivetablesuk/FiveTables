@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { db } from "@/db";
 import { members } from "@/db/schema";
 import { getMemberSession, listPendingMembers } from "@/lib/auth";
+import { sendMemberApprovedEmail } from "@/lib/member-emails";
 
 export async function GET() {
   const session = await getMemberSession();
@@ -31,16 +32,31 @@ export async function POST(request: Request) {
   }
 
   if (!body.id || (body.action !== "approve" && body.action !== "reject")) {
-    return NextResponse.json({ error: "Invalid approval action." }, { status: 400 });
+    return NextResponse.json(
+      { error: "Invalid approval action." },
+      { status: 400 },
+    );
   }
 
   if (body.action === "reject") {
     await db.delete(members).where(eq(members.id, body.id));
   } else {
-    await db
+    const [approved] = await db
       .update(members)
       .set({ status: "approved", approvedAt: new Date() })
-      .where(eq(members.id, body.id));
+      .where(eq(members.id, body.id))
+      .returning({
+        name: members.name,
+        email: members.email,
+      });
+
+    if (approved) {
+      try {
+        await sendMemberApprovedEmail(approved);
+      } catch (error) {
+        console.error("approval email failed", error);
+      }
+    }
   }
 
   const pending = await listPendingMembers();

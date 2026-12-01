@@ -1,0 +1,86 @@
+import { Resend } from "resend";
+import { getAppUrl } from "@/lib/app-url";
+import {
+  memberApprovedHtml,
+  memberApprovedText,
+  memberPendingHtml,
+  memberPendingText,
+  memberSignupAdminHtml,
+  memberSignupAdminText,
+  passwordResetHtml,
+  passwordResetText,
+} from "@/lib/email-templates-members";
+
+function getResend() {
+  const apiKey = process.env.RESEND_API_KEY;
+  if (!apiKey) throw new Error("RESEND_API_KEY is not set.");
+  return new Resend(apiKey);
+}
+
+function getFromAddress() {
+  return process.env.EMAIL_FROM ?? "Five Tables <hello@fivetables.co.uk>";
+}
+
+function getAdminInbox() {
+  return process.env.WAITLIST_NOTIFY_EMAIL ?? "fivetablesuk@gmail.com";
+}
+
+export async function sendMemberSignupEmails(payload: {
+  name: string;
+  email: string;
+  tableName: string;
+}) {
+  const resend = getResend();
+  const from = getFromAddress();
+
+  await Promise.all([
+    resend.emails.send({
+      from,
+      to: payload.email,
+      subject: "Your Five Tables account is under review",
+      text: memberPendingText(payload.name),
+      html: memberPendingHtml(payload.name),
+    }),
+    resend.emails.send({
+      from,
+      to: getAdminInbox(),
+      replyTo: payload.email,
+      subject: `New member account — ${payload.name}`,
+      text: memberSignupAdminText(payload),
+      html: memberSignupAdminHtml(payload),
+    }),
+  ]);
+}
+
+export async function sendMemberApprovedEmail(payload: {
+  name: string;
+  email: string;
+}) {
+  const resend = getResend();
+  const loginUrl = `${getAppUrl()}/login`;
+
+  await resend.emails.send({
+    from: getFromAddress(),
+    to: payload.email,
+    subject: "Welcome to the Five Tables Members’ Area",
+    text: memberApprovedText(payload.name, loginUrl),
+    html: memberApprovedHtml(payload.name, loginUrl),
+  });
+}
+
+export async function sendPasswordResetEmail(payload: {
+  name: string;
+  email: string;
+  token: string;
+}) {
+  const resend = getResend();
+  const resetUrl = `${getAppUrl()}/reset-password?token=${encodeURIComponent(payload.token)}`;
+
+  await resend.emails.send({
+    from: getFromAddress(),
+    to: payload.email,
+    subject: "Reset your Five Tables password",
+    text: passwordResetText(payload.name, resetUrl),
+    html: passwordResetHtml(payload.name, resetUrl),
+  });
+}

@@ -6,12 +6,7 @@ import { useRouter } from "next/navigation";
 import { useMemo, useState, type FormEvent, type ReactNode } from "react";
 import type { MemberSession } from "@/lib/auth";
 import { EXPERIENCES } from "@/lib/experiences";
-import {
-  DIRECTORY_MEMBERS,
-  INITIAL_DISCUSSIONS,
-  TABLE_FILTERS,
-  type DiscussionPost,
-} from "@/lib/members-directory";
+import { TABLE_FILTERS } from "@/lib/members-directory";
 
 export type PendingApproval = {
   id: string;
@@ -21,6 +16,25 @@ export type PendingApproval = {
   tableRoman: string;
   tableName: string;
   createdAt: string | Date;
+};
+
+export type DirectoryPerson = {
+  id: string;
+  name: string;
+  initials: string;
+  role: string;
+  table: string;
+  sector: string;
+  city: string;
+};
+
+export type DiscussionPost = {
+  id: string;
+  author: string;
+  table: string;
+  title: string;
+  body: string;
+  replies: number;
 };
 
 type Tab =
@@ -155,13 +169,19 @@ function monthLabel() {
 export function MembersArea({
   session,
   initialPending = [],
+  directory = [],
+  initialDiscussions = [],
+  initialSaved = [],
 }: {
   session: MemberSession;
   initialPending?: PendingApproval[];
+  directory?: DirectoryPerson[];
+  initialDiscussions?: DiscussionPost[];
+  initialSaved?: string[];
 }) {
   const router = useRouter();
   const [tab, setTab] = useState<Tab>("Overview");
-  const [saved, setSaved] = useState<string[]>([]);
+  const [saved, setSaved] = useState<string[]>(initialSaved);
   const [selectedExperience, setSelectedExperience] = useState<string | null>(
     null,
   );
@@ -169,34 +189,46 @@ export function MembersArea({
   const [tableFilter, setTableFilter] = useState("all");
   const [showSampleOnly, setShowSampleOnly] = useState(false);
   const [discussions, setDiscussions] =
-    useState<DiscussionPost[]>(INITIAL_DISCUSSIONS);
+    useState<DiscussionPost[]>(initialDiscussions);
   const [draft, setDraft] = useState({ title: "", body: "" });
   const [signingOut, setSigningOut] = useState(false);
   const [pending, setPending] = useState<PendingApproval[]>(initialPending);
   const [approvalBusyId, setApprovalBusyId] = useState<string | null>(null);
+  const [posting, setPosting] = useState(false);
 
   const isAdmin = session.role === "admin";
   const experience = EXPERIENCES.find((item) => item.slug === selectedExperience);
 
   const filteredMembers = useMemo(() => {
-    return DIRECTORY_MEMBERS.filter((member) => {
+    return directory.filter((member) => {
       const matchesTable =
         tableFilter === "all" || member.table === tableFilter;
       const haystack = `${member.name} ${member.role} ${member.city}`.toLowerCase();
       return matchesTable && haystack.includes(search.toLowerCase());
     });
-  }, [search, tableFilter]);
+  }, [directory, search, tableFilter]);
 
-  const tableMembers = DIRECTORY_MEMBERS.filter(
+  const tableMembers = directory.filter(
     (member) => member.table === session.table,
   );
 
-  function toggleSave(slug: string) {
+  async function toggleSave(slug: string) {
     setSaved((current) =>
       current.includes(slug)
         ? current.filter((item) => item !== slug)
         : [...current, slug],
     );
+    try {
+      const response = await fetch("/api/members/saved", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ slug }),
+      });
+      const data = (await response.json()) as { saved?: string[] };
+      if (response.ok && data.saved) setSaved(data.saved);
+    } catch {
+      // keep optimistic state
+    }
   }
 
   async function signOut() {
@@ -210,21 +242,24 @@ export function MembersArea({
     }
   }
 
-  function postDiscussion(event: FormEvent<HTMLFormElement>) {
+  async function postDiscussion(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!draft.title.trim() || !draft.body.trim()) return;
-    setDiscussions((current) => [
-      {
-        id: Date.now(),
-        author: session.firstName,
-        table: session.table,
-        title: draft.title.trim(),
-        body: draft.body.trim(),
-        replies: 0,
-      },
-      ...current,
-    ]);
-    setDraft({ title: "", body: "" });
+    if (!draft.title.trim() || !draft.body.trim() || posting) return;
+    setPosting(true);
+    try {
+      const response = await fetch("/api/members/discussions", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(draft),
+      });
+      const data = (await response.json()) as { post?: DiscussionPost };
+      if (response.ok && data.post) {
+        setDiscussions((current) => [data.post!, ...current]);
+        setDraft({ title: "", body: "" });
+      }
+    } finally {
+      setPosting(false);
+    }
   }
 
   async function handleApproval(
@@ -543,15 +578,16 @@ export function MembersArea({
                   ))}
                 </select>
               </div>
-              <p className="member-sample-note">
-                Sample directory for the founding preview.
-              </p>
               {filteredMembers.length === 0 ? (
-                <p className="member-empty">No members match your search.</p>
+                <p className="member-empty">
+                  {directory.length === 0
+                    ? "No members to show yet."
+                    : "No members match your search."}
+                </p>
               ) : (
                 <div className="member-directory-grid">
                   {filteredMembers.map((member) => (
-                    <article key={member.name} className="member-person">
+                    <article key={member.id} className="member-person">
                       <div className="member-person-top">
                         <span className="member-avatar">{member.initials}</span>
                         <span className="member-label">Table {member.table}</span>
@@ -601,10 +637,13 @@ export function MembersArea({
                     }))
                   }
                 />
-                <button type="submit" className="member-chip">
-                  Post
+                <button type="submit" className="member-chip" disabled={posting}>
+                  {posting ? "Posting…" : "Post"}
                 </button>
               </form>
+              {discussions.length === 0 ? (
+                <p className="member-empty">No discussions yet. Start one above.</p>
+              ) : null}
               <div className="member-discussion-list">
                 {discussions.map((post) => (
                   <article key={post.id} className="member-person">
@@ -657,7 +696,7 @@ export function MembersArea({
                 </div>
                 <div className="member-directory-grid">
                   {tableMembers.map((member) => (
-                    <article key={member.name} className="member-person">
+                    <article key={member.id} className="member-person">
                       <div className="member-person-top">
                         <span className="member-avatar">{member.initials}</span>
                         <span className="member-label">Table {member.table}</span>

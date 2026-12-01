@@ -1,9 +1,10 @@
 import {
+  integer,
   pgTable,
   text,
   timestamp,
-  uuid,
   uniqueIndex,
+  uuid,
 } from "drizzle-orm/pg-core";
 
 export const waitlistEntries = pgTable(
@@ -29,6 +30,8 @@ export const members = pgTable(
     email: text("email").notNull(),
     passwordHash: text("password_hash").notNull(),
     name: text("name").notNull(),
+    profession: text("profession"),
+    city: text("city"),
     role: text("role").notNull().default("member"),
     status: text("status").notNull().default("pending"),
     sector: text("sector"),
@@ -42,7 +45,61 @@ export const members = pgTable(
   (table) => [uniqueIndex("members_email_idx").on(table.email)],
 );
 
+export const discussions = pgTable("discussions", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  authorId: uuid("author_id")
+    .notNull()
+    .references(() => members.id, { onDelete: "cascade" }),
+  authorName: text("author_name").notNull(),
+  tableRoman: text("table_roman").notNull(),
+  title: text("title").notNull(),
+  body: text("body").notNull(),
+  repliesCount: integer("replies_count").notNull().default(0),
+  createdAt: timestamp("created_at", { withTimezone: true })
+    .defaultNow()
+    .notNull(),
+});
+
+export const savedExperiences = pgTable(
+  "saved_experiences",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    memberId: uuid("member_id")
+      .notNull()
+      .references(() => members.id, { onDelete: "cascade" }),
+    experienceSlug: text("experience_slug").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [
+    uniqueIndex("saved_experiences_member_slug_idx").on(
+      table.memberId,
+      table.experienceSlug,
+    ),
+  ],
+);
+
+export const passwordResetTokens = pgTable(
+  "password_reset_tokens",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    memberId: uuid("member_id")
+      .notNull()
+      .references(() => members.id, { onDelete: "cascade" }),
+    tokenHash: text("token_hash").notNull(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    usedAt: timestamp("used_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [uniqueIndex("password_reset_tokens_hash_idx").on(table.tokenHash)],
+);
+
 export type WaitlistEntry = typeof waitlistEntries.$inferSelect;
 export type NewWaitlistEntry = typeof waitlistEntries.$inferInsert;
 export type Member = typeof members.$inferSelect;
 export type NewMember = typeof members.$inferInsert;
+export type Discussion = typeof discussions.$inferSelect;
+export type SavedExperience = typeof savedExperiences.$inferSelect;
