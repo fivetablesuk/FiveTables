@@ -90,8 +90,8 @@ In the Vercel project → **Settings → Environment Variables**, add:
 | `DATABASE_URL` | Neon connection string (`sslmode=require`) |
 | `NEXT_PUBLIC_APP_URL` | `https://fivetables.co.uk` |
 | `RESEND_API_KEY` | Resend API key |
-| `EMAIL_FROM` | `Five Tables <hello@fivetables.co.uk>` |
-| `WAITLIST_NOTIFY_EMAIL` | `fivetablesuk@gmail.com` |
+| `EMAIL_FROM` | `Five Tables <info@fivetables.co.uk>` |
+| `WAITLIST_NOTIFY_EMAIL` | `info@fivetables.co.uk` |
 | `STRIPE_SECRET_KEY` | Stripe secret key (for post-payment emails) |
 | `STRIPE_WEBHOOK_SECRET` | Webhook signing secret for `/api/stripe/webhook` |
 
@@ -117,10 +117,10 @@ Point the domain to Vercel (A/CNAME records from the Vercel project → Domains)
 
 On each successful submission the app sends:
 
-1. **Team notification** → `fivetablesuk@gmail.com` (applicant details)
+1. **Team notification** → `info@fivetables.co.uk` (applicant details)
 2. **Confirmation** → the applicant’s email address
 
-Emails are sent with [Resend](https://resend.com) from `hello@fivetables.co.uk` once the domain is verified.
+Emails are sent with [Resend](https://resend.com) from `info@fivetables.co.uk` once the domain is verified.
 
 ## Licence
 

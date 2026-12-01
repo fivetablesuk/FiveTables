@@ -18,11 +18,11 @@ function getResend() {
 }
 
 function getFromAddress() {
-  return process.env.EMAIL_FROM ?? "Five Tables <hello@fivetables.co.uk>";
+  return process.env.EMAIL_FROM ?? "Five Tables <info@fivetables.co.uk>";
 }
 
 function getAdminInbox() {
-  return process.env.WAITLIST_NOTIFY_EMAIL ?? "fivetablesuk@gmail.com";
+  return process.env.WAITLIST_NOTIFY_EMAIL ?? "info@fivetables.co.uk";
 }
 
 export async function sendMemberSignupEmails(payload: {
