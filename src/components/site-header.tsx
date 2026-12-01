@@ -18,7 +18,7 @@ export function SiteHeader() {
 
         <nav
           aria-label="Primary"
-          className="absolute top-1/2 left-1/2 z-20 hidden -translate-x-1/2 -translate-y-1/2 items-center gap-6 lg:flex lg:gap-8"
+          className="absolute top-1/2 left-1/2 z-20 hidden -translate-x-1/2 -translate-y-1/2 items-center gap-5 lg:flex lg:gap-7"
         >
           <Link href="/" className={navLinkClass}>
             Home
@@ -30,8 +30,8 @@ export function SiteHeader() {
           <Link href="/experiences" className={navLinkClass}>
             Experiences
           </Link>
-          <Link href="/membership" className={navLinkClass}>
-            Membership
+          <Link href="/apply" className={navLinkClass}>
+            Register Your Interest
           </Link>
         </nav>
 

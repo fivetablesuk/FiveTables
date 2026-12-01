@@ -72,10 +72,10 @@ export default function LoginPage() {
           <p className="mt-10 text-[0.8rem] font-light leading-6 text-[#8A847A]">
             Not a member yet?{" "}
             <Link
-              href="/membership"
+              href="/apply"
               className="text-primary underline-offset-4 transition-colors hover:text-foreground hover:underline"
             >
-              Explore Membership
+              Register your interest
             </Link>
           </p>
         </div>

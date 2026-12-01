@@ -12,7 +12,7 @@ const subLinkClass =
 const navItems = [
   { href: "/the-five-tables", label: "The Five Tables" },
   { href: "/experiences", label: "Experiences" },
-  { href: "/membership", label: "Membership" },
+  { href: "/apply", label: "Register Your Interest" },
 ] as const;
 
 export function MobileNav() {
@@ -168,11 +168,11 @@ export function MobileNav() {
               Member Login
             </Link>
             <Link
-              href="/membership"
+              href="/apply"
               onClick={close}
               className="inline-flex w-full items-center justify-center bg-primary px-5 py-3.5 text-[0.62rem] tracking-[0.22em] text-primary-foreground uppercase transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-4 focus-visible:outline-ring"
             >
-              Apply for Membership
+              Register Your Interest
             </Link>
           </div>
         </div>

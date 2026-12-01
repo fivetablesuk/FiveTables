@@ -222,11 +222,11 @@ export function WaitlistForm() {
           disabled={disabled}
           className="btn-gold w-full sm:w-auto sm:min-w-[240px]"
         >
-          {disabled ? "Submitting…" : "Request Early Access"}
+          {disabled ? "Submitting…" : "Register Your Interest"}
         </button>
         <p className="mt-5 px-2 text-xs leading-6 text-taupe sm:mt-6">
-          Early access is invitation-led. Submitting this form does not
-          guarantee membership.
+          Registering your interest is invitation-led and involves no payment.
+          Submitting this form does not guarantee membership.
         </p>
       </div>
     </form>

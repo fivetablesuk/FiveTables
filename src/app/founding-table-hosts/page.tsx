@@ -190,8 +190,8 @@ export default function FoundingTableHostsPage() {
               Five Sectors. One Community.
             </h2>
             <div className="mx-auto mb-8 h-px w-10 bg-primary" aria-hidden />
-            <Link href="/#early-access" className="btn-gold">
-              Join the Waitlist
+            <Link href="/apply" className="btn-gold">
+              Register Your Interest
             </Link>
           </div>
         </section>

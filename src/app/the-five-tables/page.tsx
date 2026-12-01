@@ -123,10 +123,10 @@ export default function TheFiveTablesPage() {
 
         <section className="px-6 py-20 text-center sm:py-24">
           <Link
-            href="/membership"
+            href="/apply"
             className="inline-flex min-w-[260px] items-center justify-center bg-primary px-8 py-3.5 text-[0.68rem] font-normal tracking-[0.28em] text-primary-foreground uppercase transition-colors hover:bg-transparent hover:text-primary hover:outline hover:outline-1 hover:outline-primary focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-4 focus-visible:outline-ring"
           >
-            Apply for Membership
+            Register Your Interest
           </Link>
         </section>
       </main>

@@ -47,8 +47,8 @@ export default async function ExperienceDetailPage({
       : null;
 
   const hero = experience.heroImage ?? experience.image;
-  const ctaHref = experience.ctaHref ?? "/#early-access";
-  const ctaLabel = experience.ctaLabel ?? "Join the Waitlist";
+  const ctaHref = experience.ctaHref ?? "/apply";
+  const ctaLabel = experience.ctaLabel ?? "Register Your Interest";
 
   return (
     <div className="flex min-h-full flex-1 flex-col bg-background text-foreground">

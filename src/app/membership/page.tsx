@@ -156,8 +156,8 @@ export default function MembershipPage() {
             Membership is never activated automatically following application.
           </p>
           <div className="mt-12">
-            <Link href="/#early-access" className="btn-gold">
-              Apply for Membership
+            <Link href="/apply" className="btn-gold">
+              Register Your Interest
             </Link>
           </div>
         </section>

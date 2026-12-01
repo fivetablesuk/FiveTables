@@ -50,8 +50,8 @@ export default function Home() {
               An invitation-led community across five sectors — good company and
               exceptional conversation.
             </p>
-            <a href="#early-access" className="btn-gold">
-              Join the Waitlist
+            <a href="/apply" className="btn-gold">
+              Register Your Interest
             </a>
           </div>
         </section>
@@ -89,13 +89,14 @@ export default function Home() {
           className="scroll-mt-16 bg-background px-4 py-12 sm:px-6 sm:py-14 md:px-10 md:py-16"
         >
           <div className="mx-auto max-w-2xl text-center">
-            <p className="eyebrow mb-3 sm:mb-4">Early Access</p>
+            <p className="eyebrow mb-3 sm:mb-4">Register Your Interest</p>
             <h2 className="mb-3 font-serif text-[clamp(1.65rem,6vw,2.75rem)] font-normal leading-[1.15] text-foreground">
-              Join the Waitlist
+              Register Your Interest
             </h2>
             <div className="mx-auto mb-4 h-px w-10 bg-primary sm:mb-5" aria-hidden />
             <p className="mx-auto mb-8 max-w-md text-[0.8125rem] font-light leading-6 text-muted-foreground sm:mb-10 sm:text-[0.875rem] sm:leading-7">
-              Share your details to be considered for early access.
+              Membership is being prepared. Share your details below — no payment
+              required.
             </p>
             <WaitlistForm />
           </div>
