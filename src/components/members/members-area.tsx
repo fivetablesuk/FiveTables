@@ -1,0 +1,743 @@
+"use client";
+
+import Image from "next/image";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useMemo, useState, type FormEvent, type ReactNode } from "react";
+import type { MemberSession } from "@/lib/auth";
+import { EXPERIENCES } from "@/lib/experiences";
+import {
+  DIRECTORY_MEMBERS,
+  INITIAL_DISCUSSIONS,
+  TABLE_FILTERS,
+  type DiscussionPost,
+} from "@/lib/members-directory";
+
+type Tab =
+  | "Overview"
+  | "Experiences"
+  | "The Exchange"
+  | "Discussions"
+  | "My Table"
+  | "Approvals";
+
+const NAV_ITEMS: { name: Tab; icon: ReactNode }[] = [
+  {
+    name: "Overview",
+    icon: (
+      <svg viewBox="0 0 24 24" fill="none" aria-hidden>
+        <path
+          d="M4 10.5 12 4l8 6.5V20a1 1 0 0 1-1 1h-5v-6H10v6H5a1 1 0 0 1-1-1v-9.5Z"
+          stroke="currentColor"
+          strokeWidth="1.4"
+          strokeLinejoin="round"
+        />
+      </svg>
+    ),
+  },
+  {
+    name: "Experiences",
+    icon: (
+      <svg viewBox="0 0 24 24" fill="none" aria-hidden>
+        <rect
+          x="3.5"
+          y="5"
+          width="17"
+          height="15"
+          rx="1"
+          stroke="currentColor"
+          strokeWidth="1.4"
+        />
+        <path d="M3.5 9.5h17M8 3.5v3M16 3.5v3" stroke="currentColor" strokeWidth="1.4" />
+      </svg>
+    ),
+  },
+  {
+    name: "The Exchange",
+    icon: (
+      <svg viewBox="0 0 24 24" fill="none" aria-hidden>
+        <circle cx="9" cy="9" r="3.2" stroke="currentColor" strokeWidth="1.4" />
+        <circle cx="15.5" cy="14.5" r="3.2" stroke="currentColor" strokeWidth="1.4" />
+        <path d="M11.4 10.8 13 12.6" stroke="currentColor" strokeWidth="1.4" />
+      </svg>
+    ),
+  },
+  {
+    name: "Discussions",
+    icon: (
+      <svg viewBox="0 0 24 24" fill="none" aria-hidden>
+        <path
+          d="M5 6.5h14v9H9.5L5 19v-12.5Z"
+          stroke="currentColor"
+          strokeWidth="1.4"
+          strokeLinejoin="round"
+        />
+      </svg>
+    ),
+  },
+  {
+    name: "My Table",
+    icon: (
+      <svg viewBox="0 0 24 24" fill="none" aria-hidden>
+        <ellipse cx="12" cy="8" rx="7.5" ry="3" stroke="currentColor" strokeWidth="1.4" />
+        <path
+          d="M4.5 8v4c0 1.7 3.4 3 7.5 3s7.5-1.3 7.5-3V8"
+          stroke="currentColor"
+          strokeWidth="1.4"
+        />
+        <path d="M4.5 12v4c0 1.7 3.4 3 7.5 3s7.5-1.3 7.5-3v-4" stroke="currentColor" strokeWidth="1.4" />
+      </svg>
+    ),
+  },
+];
+
+function CalendarIcon() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" aria-hidden>
+      <rect x="3.5" y="5" width="17" height="15" rx="1" stroke="currentColor" strokeWidth="1.4" />
+      <path d="M3.5 9.5h17M8 3.5v3M16 3.5v3" stroke="currentColor" strokeWidth="1.4" />
+    </svg>
+  );
+}
+
+function PinIcon() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" aria-hidden>
+      <path
+        d="M12 21s6-5.2 6-10a6 6 0 1 0-12 0c0 4.8 6 10 6 10Z"
+        stroke="currentColor"
+        strokeWidth="1.4"
+      />
+      <circle cx="12" cy="11" r="2" stroke="currentColor" strokeWidth="1.4" />
+    </svg>
+  );
+}
+
+function SearchIcon() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" aria-hidden>
+      <circle cx="11" cy="11" r="6.5" stroke="currentColor" strokeWidth="1.4" />
+      <path d="m16 16 4 4" stroke="currentColor" strokeWidth="1.4" />
+    </svg>
+  );
+}
+
+function BookmarkIcon({ filled }: { filled?: boolean }) {
+  return (
+    <svg viewBox="0 0 24 24" fill={filled ? "currentColor" : "none"} aria-hidden>
+      <path
+        d="M7 4.5h10v15l-5-3.2-5 3.2v-15Z"
+        stroke="currentColor"
+        strokeWidth="1.4"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+function monthLabel() {
+  return new Intl.DateTimeFormat("en-GB", {
+    month: "long",
+    year: "numeric",
+  }).format(new Date());
+}
+
+export function MembersArea({ session }: { session: MemberSession }) {
+  const router = useRouter();
+  const [tab, setTab] = useState<Tab>("Overview");
+  const [saved, setSaved] = useState<string[]>([]);
+  const [selectedExperience, setSelectedExperience] = useState<string | null>(
+    null,
+  );
+  const [search, setSearch] = useState("");
+  const [tableFilter, setTableFilter] = useState("all");
+  const [showSampleOnly, setShowSampleOnly] = useState(false);
+  const [discussions, setDiscussions] =
+    useState<DiscussionPost[]>(INITIAL_DISCUSSIONS);
+  const [draft, setDraft] = useState({ title: "", body: "" });
+  const [signingOut, setSigningOut] = useState(false);
+
+  const isAdmin = session.role === "admin";
+  const experience = EXPERIENCES.find((item) => item.slug === selectedExperience);
+
+  const filteredMembers = useMemo(() => {
+    return DIRECTORY_MEMBERS.filter((member) => {
+      const matchesTable =
+        tableFilter === "all" || member.table === tableFilter;
+      const haystack = `${member.name} ${member.role} ${member.city}`.toLowerCase();
+      return matchesTable && haystack.includes(search.toLowerCase());
+    });
+  }, [search, tableFilter]);
+
+  const tableMembers = DIRECTORY_MEMBERS.filter(
+    (member) => member.table === session.table,
+  );
+
+  function toggleSave(slug: string) {
+    setSaved((current) =>
+      current.includes(slug)
+        ? current.filter((item) => item !== slug)
+        : [...current, slug],
+    );
+  }
+
+  async function signOut() {
+    setSigningOut(true);
+    try {
+      await fetch("/api/auth/logout", { method: "POST" });
+      router.replace("/login");
+      router.refresh();
+    } finally {
+      setSigningOut(false);
+    }
+  }
+
+  function postDiscussion(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!draft.title.trim() || !draft.body.trim()) return;
+    setDiscussions((current) => [
+      {
+        id: Date.now(),
+        author: session.firstName,
+        table: session.table,
+        title: draft.title.trim(),
+        body: draft.body.trim(),
+        replies: 0,
+      },
+      ...current,
+    ]);
+    setDraft({ title: "", body: "" });
+  }
+
+  function ExperienceCard({
+    slug,
+    title,
+    summary,
+    image,
+    month,
+  }: {
+    slug: string;
+    title: string;
+    summary: string;
+    image: string;
+    month: string;
+  }) {
+    const isSaved = saved.includes(slug);
+    return (
+      <article className="member-experience">
+        <div className="member-experience-image">
+          <Image src={image} alt={title} fill sizes="(max-width:900px) 100vw, 40vw" />
+          <button
+            type="button"
+            className="member-save"
+            aria-label={`${isSaved ? "Unsave" : "Save"} ${title}`}
+            aria-pressed={isSaved}
+            onClick={() => toggleSave(slug)}
+          >
+            <BookmarkIcon filled={isSaved} />
+          </button>
+        </div>
+        <div className="member-experience-copy">
+          <p className="member-label">{month}</p>
+          <h3>{title}</h3>
+          <p>{summary}</p>
+          <button
+            type="button"
+            className="member-text-link"
+            onClick={() => setSelectedExperience(slug)}
+          >
+            View details
+          </button>
+        </div>
+      </article>
+    );
+  }
+
+  function renderWelcome(label: string, title: string, copy: string) {
+    return (
+      <div className="member-welcome">
+        <div>
+          <p className="member-label">{label}</p>
+          <h1>{title}</h1>
+          <p>{copy}</p>
+        </div>
+        <div className="member-welcome-date">
+          <CalendarIcon />
+          <span>{monthLabel()}</span>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="member-app min-h-svh bg-background text-foreground">
+      <div className="member-preview-bar">
+        <span>Members’ Area</span>
+        <span>Your community</span>
+      </div>
+
+      <header className="member-header">
+        <Link href="/" className="member-wordmark">
+          Five Tables
+          <span>London · By Invitation</span>
+        </Link>
+        <div className="member-header-actions">
+          <Link href="/" className="member-back">
+            Back to website
+          </Link>
+          <button
+            type="button"
+            className="member-back"
+            onClick={signOut}
+            disabled={signingOut}
+          >
+            {signingOut ? "Signing out…" : "Sign out"}
+          </button>
+          <span className="member-avatar" aria-hidden>
+            {session.initials}
+          </span>
+        </div>
+      </header>
+
+      <div className="member-shell">
+        <aside className="member-sidebar">
+          <p className="member-label">Navigate</p>
+          <nav aria-label="Members">
+            {NAV_ITEMS.map((item) => (
+              <button
+                key={item.name}
+                type="button"
+                className={
+                  tab === item.name
+                    ? "member-nav-item is-active"
+                    : "member-nav-item"
+                }
+                aria-current={tab === item.name ? "page" : undefined}
+                onClick={() => setTab(item.name)}
+              >
+                {item.icon}
+                <span>{item.name}</span>
+              </button>
+            ))}
+            {isAdmin ? (
+              <button
+                type="button"
+                className={
+                  tab === "Approvals"
+                    ? "member-nav-item is-active"
+                    : "member-nav-item"
+                }
+                aria-current={tab === "Approvals" ? "page" : undefined}
+                onClick={() => setTab("Approvals")}
+              >
+                <svg viewBox="0 0 24 24" fill="none" aria-hidden>
+                  <path
+                    d="M12 3.5 19 6v5.5c0 4.4-2.9 7.8-7 9.5-4.1-1.7-7-5.1-7-9.5V6l7-2.5Z"
+                    stroke="currentColor"
+                    strokeWidth="1.4"
+                    strokeLinejoin="round"
+                  />
+                </svg>
+                <span>Approvals</span>
+              </button>
+            ) : null}
+          </nav>
+
+          <div className="member-sidebar-table">
+            <p className="member-label">Your Table</p>
+            <div className="member-roman">{session.table}</div>
+            <p>{session.tableName}</p>
+            <span className="member-label">Your professional home</span>
+          </div>
+          <p className="member-sidebar-motto">
+            Your seat at the table
+          </p>
+        </aside>
+
+        <main className="member-main">
+          {tab === "Overview" ? (
+            <>
+              {renderWelcome(
+                "Welcome back",
+                `Welcome back, ${session.firstName}`,
+                "Good company. Meaningful connections. A community to call your own.",
+              )}
+
+              <div className="member-summary">
+                <div>
+                  <p className="member-label">Your Table</p>
+                  <strong>
+                    {session.table}
+                    <span>{session.tableName}</span>
+                  </strong>
+                </div>
+                <div>
+                  <p className="member-label">On the calendar</p>
+                  <strong>
+                    {EXPERIENCES.length}
+                    <span>Curated experiences</span>
+                  </strong>
+                </div>
+                <div>
+                  <p className="member-label">Your collection</p>
+                  <strong>
+                    {saved.length}
+                    <span>Saved experiences</span>
+                  </strong>
+                </div>
+              </div>
+
+              <section className="member-section">
+                <div className="member-section-heading">
+                  <div>
+                    <p className="member-label">Make time for good company</p>
+                    <h2>Upcoming experiences</h2>
+                  </div>
+                  <button
+                    type="button"
+                    className="member-text-link"
+                    onClick={() => setTab("Experiences")}
+                  >
+                    View all
+                  </button>
+                </div>
+                <div className="member-experience-grid">
+                  {EXPERIENCES.slice(0, 2).map((item) => (
+                    <ExperienceCard
+                      key={item.slug}
+                      slug={item.slug}
+                      title={item.title}
+                      summary={item.summary}
+                      image={item.image}
+                      month={item.monthLabel}
+                    />
+                  ))}
+                </div>
+              </section>
+            </>
+          ) : null}
+
+          {tab === "Experiences" ? (
+            <>
+              {renderWelcome(
+                "The members’ calendar",
+                "Experiences",
+                "A considered calendar of conversation, culture and shared pursuits.",
+              )}
+              <div className="member-filter-row">
+                <button
+                  type="button"
+                  className={!showSampleOnly ? "member-chip is-active" : "member-chip"}
+                  onClick={() => setShowSampleOnly(false)}
+                >
+                  All experiences
+                </button>
+                <button
+                  type="button"
+                  className={showSampleOnly ? "member-chip is-active" : "member-chip"}
+                  onClick={() => setShowSampleOnly(true)}
+                >
+                  Saved
+                </button>
+              </div>
+              {showSampleOnly && saved.length === 0 ? (
+                <p className="member-empty">No saved experiences yet.</p>
+              ) : (
+                <div className="member-experience-grid">
+                  {(showSampleOnly
+                    ? EXPERIENCES.filter((item) => saved.includes(item.slug))
+                    : EXPERIENCES
+                  ).map((item) => (
+                    <ExperienceCard
+                      key={item.slug}
+                      slug={item.slug}
+                      title={item.title}
+                      summary={item.summary}
+                      image={item.image}
+                      month={item.monthLabel}
+                    />
+                  ))}
+                </div>
+              )}
+            </>
+          ) : null}
+
+          {tab === "The Exchange" ? (
+            <>
+              {renderWelcome(
+                "The Exchange",
+                "Five Tables. One Centre.",
+                "Your Table is where you begin. The Exchange is where everyone meets.",
+              )}
+              <div className="member-exchange-band">
+                <div>
+                  <p className="member-label">Five sectors. One community.</p>
+                  <h2>Meet the people across your wider community.</h2>
+                  <p>
+                    Member introductions will be available when membership opens.
+                  </p>
+                </div>
+                <button type="button" className="member-chip" disabled>
+                  Coming soon
+                </button>
+              </div>
+              <div className="member-directory-filters">
+                <div className="member-search">
+                  <SearchIcon />
+                  <input
+                    aria-label="Search members"
+                    placeholder="Search by name, profession or city"
+                    value={search}
+                    onChange={(event) => setSearch(event.target.value)}
+                  />
+                </div>
+                <select
+                  aria-label="Filter members by table"
+                  value={tableFilter}
+                  onChange={(event) => setTableFilter(event.target.value)}
+                >
+                  {TABLE_FILTERS.map((filter) => (
+                    <option key={filter.value} value={filter.value}>
+                      {filter.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <p className="member-sample-note">
+                Sample directory for the founding preview.
+              </p>
+              {filteredMembers.length === 0 ? (
+                <p className="member-empty">No members match your search.</p>
+              ) : (
+                <div className="member-directory-grid">
+                  {filteredMembers.map((member) => (
+                    <article key={member.name} className="member-person">
+                      <div className="member-person-top">
+                        <span className="member-avatar">{member.initials}</span>
+                        <span className="member-label">Table {member.table}</span>
+                      </div>
+                      <h2>{member.name}</h2>
+                      <p>{member.role}</p>
+                      <div className="member-city">
+                        <PinIcon />
+                        <span>{member.city}</span>
+                      </div>
+                      <span className="member-label">{member.sector}</span>
+                    </article>
+                  ))}
+                </div>
+              )}
+            </>
+          ) : null}
+
+          {tab === "Discussions" ? (
+            <>
+              {renderWelcome(
+                "Table conversations",
+                "Discussions",
+                "Share ideas, questions and introductions with the community.",
+              )}
+              <form className="member-section member-compose" onSubmit={postDiscussion}>
+                <input
+                  aria-label="Discussion title"
+                  placeholder="Start a conversation"
+                  value={draft.title}
+                  onChange={(event) =>
+                    setDraft((current) => ({
+                      ...current,
+                      title: event.target.value,
+                    }))
+                  }
+                />
+                <textarea
+                  aria-label="Discussion message"
+                  placeholder="What would you like to discuss?"
+                  rows={3}
+                  value={draft.body}
+                  onChange={(event) =>
+                    setDraft((current) => ({
+                      ...current,
+                      body: event.target.value,
+                    }))
+                  }
+                />
+                <button type="submit" className="member-chip">
+                  Post
+                </button>
+              </form>
+              <div className="member-discussion-list">
+                {discussions.map((post) => (
+                  <article key={post.id} className="member-person">
+                    <span className="member-label">
+                      {post.author} · Table {post.table}
+                    </span>
+                    <h2>{post.title}</h2>
+                    <p>{post.body}</p>
+                    <span className="member-label">
+                      {post.replies}{" "}
+                      {post.replies === 1 ? "reply" : "replies"}
+                    </span>
+                  </article>
+                ))}
+              </div>
+            </>
+          ) : null}
+
+          {tab === "My Table" ? (
+            <>
+              {renderWelcome(
+                `Your professional home · Table ${session.table}`,
+                session.tableName,
+                "Founders, leaders and decision-makers. Shared ambition, different perspectives.",
+              )}
+              <div className="member-table-intro">
+                <p className="member-label">A place among your peers.</p>
+                <h2>
+                  Your Table is your professional home. Five Tables is your wider
+                  community.
+                </h2>
+                <p>
+                  Beyond your Table — join the wider conversation across all five
+                  sectors.
+                </p>
+                <button
+                  type="button"
+                  className="member-chip"
+                  onClick={() => setTab("The Exchange")}
+                >
+                  Explore The Exchange
+                </button>
+              </div>
+              <section className="member-section">
+                <div className="member-section-heading">
+                  <div>
+                    <p className="member-label">At your table</p>
+                    <h2>Fellow members</h2>
+                  </div>
+                </div>
+                <div className="member-directory-grid">
+                  {tableMembers.map((member) => (
+                    <article key={member.name} className="member-person">
+                      <div className="member-person-top">
+                        <span className="member-avatar">{member.initials}</span>
+                        <span className="member-label">Table {member.table}</span>
+                      </div>
+                      <h2>{member.name}</h2>
+                      <p>{member.role}</p>
+                      <div className="member-city">
+                        <PinIcon />
+                        <span>{member.city}</span>
+                      </div>
+                    </article>
+                  ))}
+                </div>
+              </section>
+            </>
+          ) : null}
+
+          {tab === "Approvals" && isAdmin ? (
+            <>
+              {renderWelcome(
+                "Admin",
+                "Approvals",
+                "People who have created an account and are waiting for access.",
+              )}
+              <p className="member-empty">No one is waiting for approval.</p>
+            </>
+          ) : null}
+
+          <footer className="member-footer">
+            <span>Five Tables</span>
+            <span>Value · Representation · Impact</span>
+            <span>London · By Invitation</span>
+          </footer>
+        </main>
+      </div>
+
+      {experience ? (
+        <div
+          className="member-dialog-backdrop"
+          role="presentation"
+          onClick={() => setSelectedExperience(null)}
+        >
+          <div
+            className="member-dialog"
+            role="dialog"
+            aria-modal="true"
+            aria-label={experience.title}
+            onClick={(event) => event.stopPropagation()}
+          >
+            <button
+              type="button"
+              className="member-back"
+              onClick={() => setSelectedExperience(null)}
+            >
+              Close
+            </button>
+            <p className="member-label">{experience.monthLabel}</p>
+            <h2>{experience.title}</h2>
+            <p>{experience.description}</p>
+            {experience.details?.length ? (
+              <ul>
+                {experience.details.map((detail) => (
+                  <li key={detail}>{detail}</li>
+                ))}
+              </ul>
+            ) : null}
+            <p className="member-sample-note">
+              Bookings will open when membership launches.
+            </p>
+            <Image
+              src={experience.image}
+              alt=""
+              width={960}
+              height={540}
+              className="member-dialog-image"
+            />
+          </div>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+export function MembersPending({ session }: { session: MemberSession }) {
+  const router = useRouter();
+  const [signingOut, setSigningOut] = useState(false);
+
+  async function signOut() {
+    setSigningOut(true);
+    try {
+      await fetch("/api/auth/logout", { method: "POST" });
+      router.replace("/login");
+      router.refresh();
+    } finally {
+      setSigningOut(false);
+    }
+  }
+
+  return (
+    <div className="member-pending">
+      <p className="member-label">Five Tables</p>
+      <h1>Your application is under review.</h1>
+      <p>
+        Thank you, {session.firstName}. Your account has been created and will be
+        reviewed personally. You will gain access to the members’ area once you
+        have been approved.
+      </p>
+      <div className="member-pending-actions">
+        <Link href="/" className="member-chip">
+          Back to website
+        </Link>
+        <button
+          type="button"
+          className="member-back"
+          onClick={signOut}
+          disabled={signingOut}
+        >
+          {signingOut ? "Signing out…" : "Sign out"}
+        </button>
+      </div>
+    </div>
+  );
+}
