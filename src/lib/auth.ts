@@ -8,7 +8,7 @@ import { verifyPassword } from "@/lib/password";
 export const MEMBER_SESSION_COOKIE = "ft_member_session";
 
 export type MemberRole = "admin" | "host" | "member";
-export type MemberStatus = "approved" | "pending";
+export type MemberStatus = "approved" | "pending" | "suspended";
 
 export type MemberSession = {
   id: string;
@@ -100,6 +100,7 @@ export async function authenticateMember(
 
   if (!member) return null;
   if (!verifyPassword(password, member.passwordHash)) return null;
+  if (member.status === "suspended") return null;
   return toMemberSession(member);
 }
 

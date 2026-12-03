@@ -5,7 +5,12 @@ import {
   MembersArea,
   MembersPending,
 } from "@/components/members/members-area";
-import { getMemberSession, listPendingMembers } from "@/lib/auth";
+import { listAllMembers } from "@/lib/admin-members";
+import {
+  clearMemberSession,
+  getMemberSession,
+  listPendingMembers,
+} from "@/lib/auth";
 import {
   listApprovedDirectory,
   listDiscussions,
@@ -22,19 +27,25 @@ async function MembersGate() {
   const session = await getMemberSession();
   if (!session) redirect("/login");
 
+  if (session.status === "suspended") {
+    await clearMemberSession();
+    redirect("/login");
+  }
+
   if (session.status === "pending") {
     return <MembersPending session={session} />;
   }
 
   const isAdmin = session.role === "admin";
 
-  const [pending, directory, discussionPosts, saved, waitlist] =
+  const [pending, directory, discussionPosts, saved, waitlist, allMembers] =
     await Promise.all([
       isAdmin ? listPendingMembers() : Promise.resolve([]),
       listApprovedDirectory(),
       listDiscussions(),
       listSavedExperienceSlugs(session.id),
       isAdmin ? listWaitlistEntries() : Promise.resolve([]),
+      isAdmin ? listAllMembers() : Promise.resolve([]),
     ]);
 
   return (
@@ -52,6 +63,7 @@ async function MembersGate() {
       }))}
       initialSaved={saved}
       initialWaitlist={waitlist}
+      initialMembers={allMembers}
     />
   );
 }
