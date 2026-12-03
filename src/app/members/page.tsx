@@ -11,6 +11,7 @@ import {
   listDiscussions,
   listSavedExperienceSlugs,
 } from "@/lib/members-queries";
+import { listWaitlistEntries } from "@/lib/waitlist-queries";
 
 export const metadata: Metadata = {
   title: "Members’ Area",
@@ -25,12 +26,16 @@ async function MembersGate() {
     return <MembersPending session={session} />;
   }
 
-  const [pending, directory, discussionPosts, saved] = await Promise.all([
-    session.role === "admin" ? listPendingMembers() : Promise.resolve([]),
-    listApprovedDirectory(),
-    listDiscussions(),
-    listSavedExperienceSlugs(session.id),
-  ]);
+  const isAdmin = session.role === "admin";
+
+  const [pending, directory, discussionPosts, saved, waitlist] =
+    await Promise.all([
+      isAdmin ? listPendingMembers() : Promise.resolve([]),
+      listApprovedDirectory(),
+      listDiscussions(),
+      listSavedExperienceSlugs(session.id),
+      isAdmin ? listWaitlistEntries() : Promise.resolve([]),
+    ]);
 
   return (
     <MembersArea
@@ -46,6 +51,7 @@ async function MembersGate() {
         replies: post.replies,
       }))}
       initialSaved={saved}
+      initialWaitlist={waitlist}
     />
   );
 }

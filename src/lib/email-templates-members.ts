@@ -152,6 +152,50 @@ export function memberApprovedText(name: string, loginUrl: string) {
   ].join("\n");
 }
 
+export function memberInviteHtml(
+  name: string,
+  tableName: string,
+  setPasswordUrl: string,
+) {
+  return emailShell({
+    preheader: "You are invited to the Five Tables Members’ Area.",
+    eyebrow: "Invitation",
+    title: "Your seat is ready",
+    bodyHtml: `
+      <p style="margin:0 0 16px 0;color:${IVORY};">Dear ${escapeHtml(name)},</p>
+      <p style="margin:0 0 16px 0;">
+        You have been invited into the Five Tables Members’ Area
+        (${escapeHtml(tableName)}). Set your password to enter.
+      </p>
+      <p style="margin:24px 0;">
+        <a href="${escapeHtml(setPasswordUrl)}" style="display:inline-block;padding:12px 22px;border:1px solid ${GOLD};color:${GOLD};text-decoration:none;letter-spacing:0.18em;text-transform:uppercase;font-size:11px;">
+          Set password
+        </a>
+      </p>
+      <p style="margin:0;font-size:12px;">This link remains valid for seven days.</p>
+    `,
+  });
+}
+
+export function memberInviteText(
+  name: string,
+  tableName: string,
+  setPasswordUrl: string,
+) {
+  return [
+    `Dear ${name},`,
+    "",
+    `You have been invited into the Five Tables Members’ Area (${tableName}).`,
+    "Set your password to enter:",
+    "",
+    setPasswordUrl,
+    "",
+    "This link remains valid for seven days.",
+    "",
+    "Five Tables",
+  ].join("\n");
+}
+
 export function passwordResetHtml(name: string, resetUrl: string) {
   return emailShell({
     preheader: "Use this link to reset your Five Tables password.",

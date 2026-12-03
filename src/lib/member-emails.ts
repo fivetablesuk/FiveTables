@@ -3,6 +3,8 @@ import { getAppUrl } from "@/lib/app-url";
 import {
   memberApprovedHtml,
   memberApprovedText,
+  memberInviteHtml,
+  memberInviteText,
   memberPendingHtml,
   memberPendingText,
   memberSignupAdminHtml,
@@ -82,5 +84,23 @@ export async function sendPasswordResetEmail(payload: {
     subject: "Reset your Five Tables password",
     text: passwordResetText(payload.name, resetUrl),
     html: passwordResetHtml(payload.name, resetUrl),
+  });
+}
+
+export async function sendMemberInviteEmail(payload: {
+  name: string;
+  email: string;
+  tableName: string;
+  token: string;
+}) {
+  const resend = getResend();
+  const setPasswordUrl = `${getAppUrl()}/reset-password?token=${encodeURIComponent(payload.token)}`;
+
+  await resend.emails.send({
+    from: getFromAddress(),
+    to: payload.email,
+    subject: "You are invited to Five Tables",
+    text: memberInviteText(payload.name, payload.tableName, setPasswordUrl),
+    html: memberInviteHtml(payload.name, payload.tableName, setPasswordUrl),
   });
 }

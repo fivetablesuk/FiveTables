@@ -7,6 +7,7 @@ import { useMemo, useState, type FormEvent, type ReactNode } from "react";
 import type { MemberSession } from "@/lib/auth";
 import { EXPERIENCES } from "@/lib/experiences";
 import { TABLE_FILTERS } from "@/lib/members-directory";
+import { SECTORS } from "@/lib/sectors";
 
 export type PendingApproval = {
   id: string;
@@ -15,6 +16,16 @@ export type PendingApproval = {
   sector: string | null;
   tableRoman: string;
   tableName: string;
+  createdAt: string | Date;
+};
+
+export type WaitlistPerson = {
+  id: string;
+  name: string;
+  email: string;
+  phone: string;
+  sector: string;
+  referredBy: string | null;
   createdAt: string | Date;
 };
 
@@ -43,7 +54,12 @@ type Tab =
   | "The Exchange"
   | "Discussions"
   | "My Table"
-  | "Approvals";
+  | "Approvals"
+  | "Early Access";
+
+function sectorLabel(sector: string) {
+  return SECTORS.find((item) => item.value === sector)?.label ?? sector;
+}
 
 const NAV_ITEMS: { name: Tab; icon: ReactNode }[] = [
   {
@@ -172,12 +188,14 @@ export function MembersArea({
   directory = [],
   initialDiscussions = [],
   initialSaved = [],
+  initialWaitlist = [],
 }: {
   session: MemberSession;
   initialPending?: PendingApproval[];
   directory?: DirectoryPerson[];
   initialDiscussions?: DiscussionPost[];
   initialSaved?: string[];
+  initialWaitlist?: WaitlistPerson[];
 }) {
   const router = useRouter();
   const [tab, setTab] = useState<Tab>("Overview");
@@ -186,6 +204,7 @@ export function MembersArea({
     null,
   );
   const [search, setSearch] = useState("");
+  const [waitlistSearch, setWaitlistSearch] = useState("");
   const [tableFilter, setTableFilter] = useState("all");
   const [showSampleOnly, setShowSampleOnly] = useState(false);
   const [discussions, setDiscussions] =
@@ -193,7 +212,10 @@ export function MembersArea({
   const [draft, setDraft] = useState({ title: "", body: "" });
   const [signingOut, setSigningOut] = useState(false);
   const [pending, setPending] = useState<PendingApproval[]>(initialPending);
+  const [waitlist, setWaitlist] = useState<WaitlistPerson[]>(initialWaitlist);
   const [approvalBusyId, setApprovalBusyId] = useState<string | null>(null);
+  const [inviteBusyId, setInviteBusyId] = useState<string | null>(null);
+  const [inviteMessage, setInviteMessage] = useState<string | null>(null);
   const [posting, setPosting] = useState(false);
 
   const isAdmin = session.role === "admin";
@@ -211,6 +233,15 @@ export function MembersArea({
   const tableMembers = directory.filter(
     (member) => member.table === session.table,
   );
+
+  const filteredWaitlist = useMemo(() => {
+    const q = waitlistSearch.toLowerCase();
+    return waitlist.filter((person) =>
+      `${person.name} ${person.email} ${person.sector} ${person.referredBy ?? ""}`
+        .toLowerCase()
+        .includes(q),
+    );
+  }, [waitlist, waitlistSearch]);
 
   async function toggleSave(slug: string) {
     setSaved((current) =>
@@ -281,6 +312,32 @@ export function MembersArea({
       }
     } finally {
       setApprovalBusyId(null);
+    }
+  }
+
+  async function inviteFromWaitlist(id: string) {
+    setInviteBusyId(id);
+    setInviteMessage(null);
+    try {
+      const response = await fetch("/api/admin/waitlist", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id }),
+      });
+      const data = (await response.json()) as {
+        error?: string;
+        entries?: WaitlistPerson[];
+      };
+      if (!response.ok) {
+        setInviteMessage(data.error || "Unable to send invite.");
+        return;
+      }
+      if (data.entries) setWaitlist(data.entries);
+      setInviteMessage("Invite sent. They can set a password from the email.");
+    } catch {
+      setInviteMessage("Unable to send invite. Please try again.");
+    } finally {
+      setInviteBusyId(null);
     }
   }
 
@@ -395,26 +452,47 @@ export function MembersArea({
               </button>
             ))}
             {isAdmin ? (
-              <button
-                type="button"
-                className={
-                  tab === "Approvals"
-                    ? "member-nav-item is-active"
-                    : "member-nav-item"
-                }
-                aria-current={tab === "Approvals" ? "page" : undefined}
-                onClick={() => setTab("Approvals")}
-              >
-                <svg viewBox="0 0 24 24" fill="none" aria-hidden>
-                  <path
-                    d="M12 3.5 19 6v5.5c0 4.4-2.9 7.8-7 9.5-4.1-1.7-7-5.1-7-9.5V6l7-2.5Z"
-                    stroke="currentColor"
-                    strokeWidth="1.4"
-                    strokeLinejoin="round"
-                  />
-                </svg>
-                <span>Approvals</span>
-              </button>
+              <>
+                <button
+                  type="button"
+                  className={
+                    tab === "Approvals"
+                      ? "member-nav-item is-active"
+                      : "member-nav-item"
+                  }
+                  aria-current={tab === "Approvals" ? "page" : undefined}
+                  onClick={() => setTab("Approvals")}
+                >
+                  <svg viewBox="0 0 24 24" fill="none" aria-hidden>
+                    <path
+                      d="M12 3.5 19 6v5.5c0 4.4-2.9 7.8-7 9.5-4.1-1.7-7-5.1-7-9.5V6l7-2.5Z"
+                      stroke="currentColor"
+                      strokeWidth="1.4"
+                      strokeLinejoin="round"
+                    />
+                  </svg>
+                  <span>Approvals</span>
+                </button>
+                <button
+                  type="button"
+                  className={
+                    tab === "Early Access"
+                      ? "member-nav-item is-active"
+                      : "member-nav-item"
+                  }
+                  aria-current={tab === "Early Access" ? "page" : undefined}
+                  onClick={() => setTab("Early Access")}
+                >
+                  <svg viewBox="0 0 24 24" fill="none" aria-hidden>
+                    <path
+                      d="M4 7h16M4 12h16M4 17h10"
+                      stroke="currentColor"
+                      strokeWidth="1.4"
+                    />
+                  </svg>
+                  <span>Early Access</span>
+                </button>
+              </>
             ) : null}
           </nav>
 
@@ -447,17 +525,25 @@ export function MembersArea({
                   </strong>
                 </div>
                 <div>
-                  <p className="member-label">On the calendar</p>
+                  <p className="member-label">
+                    {isAdmin ? "Awaiting approval" : "On the calendar"}
+                  </p>
                   <strong>
-                    {EXPERIENCES.length}
-                    <span>Curated experiences</span>
+                    {isAdmin ? pending.length : EXPERIENCES.length}
+                    <span>
+                      {isAdmin ? "Member applications" : "Curated experiences"}
+                    </span>
                   </strong>
                 </div>
                 <div>
-                  <p className="member-label">Your collection</p>
+                  <p className="member-label">
+                    {isAdmin ? "Early access" : "Your collection"}
+                  </p>
                   <strong>
-                    {saved.length}
-                    <span>Saved experiences</span>
+                    {isAdmin ? waitlist.length : saved.length}
+                    <span>
+                      {isAdmin ? "Waitlist requests" : "Saved experiences"}
+                    </span>
                   </strong>
                 </div>
               </div>
@@ -763,6 +849,75 @@ export function MembersArea({
                           Reject
                         </button>
                       </div>
+                    </article>
+                  ))}
+                </div>
+              )}
+            </>
+          ) : null}
+
+          {tab === "Early Access" && isAdmin ? (
+            <>
+              {renderWelcome(
+                "Admin",
+                "Early Access",
+                "Everyone who registered interest. Invite them into the Members’ Area when ready.",
+              )}
+              <div className="member-directory-filters">
+                <div className="member-search">
+                  <SearchIcon />
+                  <input
+                    aria-label="Search early access"
+                    placeholder="Search by name, email, sector or referral"
+                    value={waitlistSearch}
+                    onChange={(event) => setWaitlistSearch(event.target.value)}
+                  />
+                </div>
+                <div className="member-sample-note" style={{ alignSelf: "center" }}>
+                  {waitlist.length} total requests
+                </div>
+              </div>
+              {inviteMessage ? (
+                <p className="member-sample-note" role="status">
+                  {inviteMessage}
+                </p>
+              ) : null}
+              {filteredWaitlist.length === 0 ? (
+                <p className="member-empty">No early access requests found.</p>
+              ) : (
+                <div className="member-discussion-list">
+                  {filteredWaitlist.map((person) => (
+                    <article
+                      key={person.id}
+                      className="member-person"
+                      style={{
+                        display: "grid",
+                        gridTemplateColumns: "minmax(0, 1fr) auto",
+                        alignItems: "center",
+                        gap: 16,
+                      }}
+                    >
+                      <div>
+                        <h2>{person.name}</h2>
+                        <p>{person.email}</p>
+                        <p>{person.phone}</p>
+                        <span className="member-label">
+                          {sectorLabel(person.sector)}
+                          {person.referredBy
+                            ? ` · Referred by ${person.referredBy}`
+                            : ""}{" "}
+                          ·{" "}
+                          {new Date(person.createdAt).toLocaleDateString("en-GB")}
+                        </span>
+                      </div>
+                      <button
+                        type="button"
+                        className="member-chip"
+                        disabled={inviteBusyId === person.id}
+                        onClick={() => inviteFromWaitlist(person.id)}
+                      >
+                        {inviteBusyId === person.id ? "Inviting…" : "Invite"}
+                      </button>
                     </article>
                   ))}
                 </div>
