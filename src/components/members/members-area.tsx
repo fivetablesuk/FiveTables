@@ -4,6 +4,8 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState, type FormEvent, type ReactNode } from "react";
+import { MembershipTiersPanel } from "@/components/members/membership-tiers-panel";
+import { PastSeatingsPanel } from "@/components/members/past-seatings-panel";
 import type { MemberSession } from "@/lib/auth";
 import { EXPERIENCES } from "@/lib/experiences";
 import { TABLE_FILTERS } from "@/lib/members-directory";
@@ -68,9 +70,11 @@ export type DiscussionPost = {
 type Tab =
   | "Overview"
   | "Experiences"
+  | "Past Seatings"
   | "The Exchange"
   | "Discussions"
   | "My Table"
+  | "Membership Tiers"
   | "Approvals"
   | "Early Access"
   | "Members";
@@ -111,6 +115,17 @@ const NAV_ITEMS: { name: Tab; icon: ReactNode }[] = [
     ),
   },
   {
+    name: "Past Seatings",
+    icon: (
+      <svg viewBox="0 0 24 24" fill="none" aria-hidden>
+        <rect x="3.5" y="5" width="7" height="7" stroke="currentColor" strokeWidth="1.4" />
+        <rect x="13.5" y="5" width="7" height="7" stroke="currentColor" strokeWidth="1.4" />
+        <rect x="3.5" y="14" width="7" height="7" stroke="currentColor" strokeWidth="1.4" />
+        <rect x="13.5" y="14" width="7" height="7" stroke="currentColor" strokeWidth="1.4" />
+      </svg>
+    ),
+  },
+  {
     name: "The Exchange",
     icon: (
       <svg viewBox="0 0 24 24" fill="none" aria-hidden>
@@ -137,13 +152,30 @@ const NAV_ITEMS: { name: Tab; icon: ReactNode }[] = [
     name: "My Table",
     icon: (
       <svg viewBox="0 0 24 24" fill="none" aria-hidden>
-        <ellipse cx="12" cy="8" rx="7.5" ry="3" stroke="currentColor" strokeWidth="1.4" />
         <path
-          d="M4.5 8v4c0 1.7 3.4 3 7.5 3s7.5-1.3 7.5-3V8"
+          d="M8 19c0-2.5 1.8-4.5 4-4.5s4 2 4 4.5"
           stroke="currentColor"
           strokeWidth="1.4"
         />
-        <path d="M4.5 12v4c0 1.7 3.4 3 7.5 3s7.5-1.3 7.5-3v-4" stroke="currentColor" strokeWidth="1.4" />
+        <path
+          d="M9 8.5c0-1.8 1.3-3 3-3s3 1.2 3 3c0 2.2-1.3 3.5-3 4.5-1.7-1-3-2.3-3-4.5Z"
+          stroke="currentColor"
+          strokeWidth="1.4"
+        />
+      </svg>
+    ),
+  },
+  {
+    name: "Membership Tiers",
+    icon: (
+      <svg viewBox="0 0 24 24" fill="none" aria-hidden>
+        <path
+          d="m3 16 2.5-8 3.5 4L12 5l3 7 3.5-4L21 16H3Z"
+          stroke="currentColor"
+          strokeWidth="1.4"
+          strokeLinejoin="round"
+        />
+        <path d="M4 18h16" stroke="currentColor" strokeWidth="1.4" />
       </svg>
     ),
   },
@@ -484,7 +516,7 @@ export function MembersArea({
       <header className="member-header">
         <Link href="/" className="member-wordmark">
           Five Tables
-          <span>London · By Invitation</span>
+          <span>Members’ Area</span>
         </Link>
         <div className="member-header-actions">
           <Link href="/" className="member-back">
@@ -754,6 +786,10 @@ export function MembersArea({
               )}
             </>
           ) : null}
+
+          {tab === "Past Seatings" ? <PastSeatingsPanel /> : null}
+
+          {tab === "Membership Tiers" ? <MembershipTiersPanel /> : null}
 
           {tab === "The Exchange" ? (
             <>

@@ -80,6 +80,19 @@ export const savedExperiences = pgTable(
   ],
 );
 
+export const membershipRequests = pgTable("membership_requests", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  memberId: uuid("member_id")
+    .notNull()
+    .references(() => members.id, { onDelete: "cascade" }),
+  tier: text("tier").notNull(),
+  status: text("status").notNull().default("pending"),
+  createdAt: timestamp("created_at", { withTimezone: true })
+    .defaultNow()
+    .notNull(),
+  reviewedAt: timestamp("reviewed_at", { withTimezone: true }),
+});
+
 export const passwordResetTokens = pgTable(
   "password_reset_tokens",
   {
