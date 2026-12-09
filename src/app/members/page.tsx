@@ -5,6 +5,7 @@ import {
   MembersArea,
   MembersPending,
 } from "@/components/members/members-area";
+import { ProfileCompletion } from "@/components/members/profile-completion";
 import { listAllMembers } from "@/lib/admin-members";
 import {
   clearMemberSession,
@@ -16,6 +17,7 @@ import {
   listDiscussions,
   listSavedExperienceSlugs,
 } from "@/lib/members-queries";
+import { listPastSeatingsWithMedia } from "@/lib/past-seatings-queries";
 import { listWaitlistEntries } from "@/lib/waitlist-queries";
 
 export const metadata: Metadata = {
@@ -36,17 +38,29 @@ async function MembersGate() {
     return <MembersPending session={session} />;
   }
 
+  if (!session.profileComplete && session.role !== "admin") {
+    return <ProfileCompletion session={session} />;
+  }
+
   const isAdmin = session.role === "admin";
 
-  const [pending, directory, discussionPosts, saved, waitlist, allMembers] =
-    await Promise.all([
-      isAdmin ? listPendingMembers() : Promise.resolve([]),
-      listApprovedDirectory(),
-      listDiscussions(),
-      listSavedExperienceSlugs(session.id),
-      isAdmin ? listWaitlistEntries() : Promise.resolve([]),
-      isAdmin ? listAllMembers() : Promise.resolve([]),
-    ]);
+  const [
+    pending,
+    directory,
+    discussionPosts,
+    saved,
+    waitlist,
+    allMembers,
+    pastSeatings,
+  ] = await Promise.all([
+    isAdmin ? listPendingMembers() : Promise.resolve([]),
+    listApprovedDirectory(),
+    listDiscussions(),
+    listSavedExperienceSlugs(session.id),
+    isAdmin ? listWaitlistEntries() : Promise.resolve([]),
+    isAdmin ? listAllMembers() : Promise.resolve([]),
+    listPastSeatingsWithMedia(),
+  ]);
 
   return (
     <MembersArea
@@ -64,6 +78,7 @@ async function MembersGate() {
       initialSaved={saved}
       initialWaitlist={waitlist}
       initialMembers={allMembers}
+      initialPastSeatings={pastSeatings}
     />
   );
 }

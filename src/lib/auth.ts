@@ -20,6 +20,13 @@ export type MemberSession = {
   table: string;
   tableName: string;
   initials: string;
+  profileComplete: boolean;
+  sector?: string | null;
+  profession?: string | null;
+  city?: string | null;
+  phone?: string | null;
+  bio?: string | null;
+  avatarUrl?: string | null;
 };
 
 function getAuthSecret() {
@@ -52,6 +59,13 @@ export function toMemberSession(member: Member): MemberSession {
     table: member.tableRoman || "V",
     tableName: member.tableName || "Business & Leadership",
     initials: initialsFromName(member.name),
+    profileComplete: Boolean(member.profileComplete),
+    sector: member.sector,
+    profession: member.profession,
+    city: member.city,
+    phone: member.phone,
+    bio: member.bio,
+    avatarUrl: member.avatarUrl,
   };
 }
 
@@ -122,7 +136,17 @@ export async function clearMemberSession() {
 
 export async function getMemberSession(): Promise<MemberSession | null> {
   const store = await cookies();
-  return decodeSession(store.get(MEMBER_SESSION_COOKIE)?.value);
+  const session = decodeSession(store.get(MEMBER_SESSION_COOKIE)?.value);
+  if (!session) return null;
+
+  // Refresh from DB so profileComplete / status stay current.
+  const [member] = await db
+    .select()
+    .from(members)
+    .where(eq(members.id, session.id))
+    .limit(1);
+  if (!member || member.status === "suspended") return null;
+  return toMemberSession(member);
 }
 
 export async function listPendingMembers() {

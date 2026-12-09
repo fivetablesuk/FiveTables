@@ -60,7 +60,11 @@ export async function POST(request: Request) {
   if (body.action === "approve") {
     await db
       .update(members)
-      .set({ status: "approved", approvedAt: new Date() })
+      .set({
+        status: "approved",
+        approvedAt: new Date(),
+        profileComplete: false,
+      })
       .where(eq(members.id, body.id));
     try {
       await sendMemberApprovedEmail({
@@ -82,7 +86,12 @@ export async function POST(request: Request) {
   if (body.action === "make_admin") {
     await db
       .update(members)
-      .set({ role: "admin", status: "approved", approvedAt: new Date() })
+      .set({
+        role: "admin",
+        status: "approved",
+        approvedAt: new Date(),
+        profileComplete: true,
+      })
       .where(eq(members.id, body.id));
   }
 

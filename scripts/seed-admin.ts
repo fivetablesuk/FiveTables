@@ -34,11 +34,14 @@ async function main() {
         name,
         profession: "Founding Admin",
         city: "London",
+        phone: "+44 20 0000 0000",
+        bio: "Five Tables admin",
         role: "admin",
         status: "approved",
         tableRoman: "V",
         tableName: "Business & Leadership",
         sector: "business-leadership",
+        profileComplete: true,
         approvedAt: new Date(),
       })
       .where(eq(members.id, existing.id));
@@ -52,11 +55,14 @@ async function main() {
     name,
     profession: "Founding Admin",
     city: "London",
+    phone: "+44 20 0000 0000",
+    bio: "Five Tables admin",
     role: "admin",
     status: "approved",
     tableRoman: "V",
     tableName: "Business & Leadership",
     sector: "business-leadership",
+    profileComplete: true,
     approvedAt: new Date(),
   });
 

@@ -43,7 +43,11 @@ export async function POST(request: Request) {
   } else {
     const [approved] = await db
       .update(members)
-      .set({ status: "approved", approvedAt: new Date() })
+      .set({
+        status: "approved",
+        approvedAt: new Date(),
+        profileComplete: false,
+      })
       .where(eq(members.id, body.id))
       .returning({
         name: members.name,

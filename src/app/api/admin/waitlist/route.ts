@@ -78,6 +78,7 @@ export async function POST(request: Request) {
         tableRoman: table.table,
         tableName: table.tableName,
         city: "London",
+        profileComplete: false,
       })
       .where(eq(members.id, existing.id));
   } else {
@@ -94,6 +95,7 @@ export async function POST(request: Request) {
         tableName: table.tableName,
         city: "London",
         approvedAt: new Date(),
+        profileComplete: false,
       })
       .returning({ id: members.id });
     memberId = created?.id;

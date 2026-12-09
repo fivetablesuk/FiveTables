@@ -129,7 +129,8 @@ export function memberApprovedHtml(name: string, loginUrl: string) {
     bodyHtml: `
       <p style="margin:0 0 16px 0;color:${IVORY};">Dear ${escapeHtml(name)},</p>
       <p style="margin:0 0 16px 0;">
-        Your account has been approved. You may now enter the Members’ Area.
+        Your account has been approved. Sign in and complete your profile to
+        enter the Members’ Area.
       </p>
       <p style="margin:24px 0;">
         <a href="${escapeHtml(loginUrl)}" style="display:inline-block;padding:12px 22px;border:1px solid ${GOLD};color:${GOLD};text-decoration:none;letter-spacing:0.18em;text-transform:uppercase;font-size:11px;">
@@ -144,7 +145,7 @@ export function memberApprovedText(name: string, loginUrl: string) {
   return [
     `Dear ${name},`,
     "",
-    "Your account has been approved. You may now enter the Members’ Area.",
+    "Your account has been approved. Sign in and complete your profile to enter the Members’ Area.",
     "",
     `Sign in: ${loginUrl}`,
     "",

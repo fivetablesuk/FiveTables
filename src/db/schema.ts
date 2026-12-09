@@ -1,4 +1,5 @@
 import {
+  boolean,
   integer,
   pgTable,
   text,
@@ -32,6 +33,10 @@ export const members = pgTable(
     name: text("name").notNull(),
     profession: text("profession"),
     city: text("city"),
+    phone: text("phone"),
+    bio: text("bio"),
+    avatarUrl: text("avatar_url"),
+    profileComplete: boolean("profile_complete").notNull().default(false),
     role: text("role").notNull().default("member"),
     status: text("status").notNull().default("pending"),
     sector: text("sector"),
@@ -55,6 +60,22 @@ export const discussions = pgTable("discussions", {
   title: text("title").notNull(),
   body: text("body").notNull(),
   repliesCount: integer("replies_count").notNull().default(0),
+  createdAt: timestamp("created_at", { withTimezone: true })
+    .defaultNow()
+    .notNull(),
+});
+
+export const discussionReplies = pgTable("discussion_replies", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  discussionId: uuid("discussion_id")
+    .notNull()
+    .references(() => discussions.id, { onDelete: "cascade" }),
+  authorId: uuid("author_id")
+    .notNull()
+    .references(() => members.id, { onDelete: "cascade" }),
+  authorName: text("author_name").notNull(),
+  tableRoman: text("table_roman").notNull(),
+  body: text("body").notNull(),
   createdAt: timestamp("created_at", { withTimezone: true })
     .defaultNow()
     .notNull(),
@@ -91,6 +112,32 @@ export const membershipRequests = pgTable("membership_requests", {
     .defaultNow()
     .notNull(),
   reviewedAt: timestamp("reviewed_at", { withTimezone: true }),
+});
+
+export const pastSeatings = pgTable("past_seatings", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  title: text("title").notNull(),
+  dateLabel: text("date_label").notNull(),
+  dateIso: text("date_iso").notNull(),
+  tablesLabel: text("tables_label").notNull(),
+  venue: text("venue").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true })
+    .defaultNow()
+    .notNull(),
+});
+
+export const pastSeatingMedia = pgTable("past_seating_media", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  seatingId: uuid("seating_id")
+    .notNull()
+    .references(() => pastSeatings.id, { onDelete: "cascade" }),
+  type: text("type").notNull().default("photo"),
+  url: text("url").notNull(),
+  caption: text("caption").notNull().default(""),
+  sortOrder: integer("sort_order").notNull().default(0),
+  createdAt: timestamp("created_at", { withTimezone: true })
+    .defaultNow()
+    .notNull(),
 });
 
 export const passwordResetTokens = pgTable(

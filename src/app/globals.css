@@ -879,6 +879,27 @@
   gap: 16px;
   margin-bottom: 40px;
 }
+.member-discussion-thread {
+  display: grid;
+  gap: 14px;
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+}
+.member-discussion-reply {
+  display: grid;
+  gap: 6px;
+  padding-left: 14px;
+  border-left: 1px solid var(--border);
+}
+.member-discussion-reply p {
+  margin: 0;
+  font-weight: 300;
+  color: var(--muted-foreground);
+}
+.member-reply-compose {
+  margin-top: 4px;
+}
 .member-footer {
   color: var(--muted-foreground);
   flex-wrap: wrap;
@@ -1209,12 +1230,18 @@
   cursor: pointer;
   display: block;
 }
-.seating-page-grid .seating-media img {
+.seating-page-grid .seating-media img,
+.seating-page-grid .seating-media video {
   width: 100%;
   height: auto;
   object-fit: cover;
   aspect-ratio: 4 / 5;
   display: block;
+}
+.seating-viewer-media video {
+  width: 100%;
+  max-height: 70vh;
+  background: #000;
 }
 .seating-media {
   position: relative;

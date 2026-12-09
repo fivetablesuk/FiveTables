@@ -44,3 +44,5 @@ next-env.d.ts
 # local tooling / editor
 .cursor/
 AGENTS.md
+
+.env*

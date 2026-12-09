@@ -9,6 +9,7 @@ import { PastSeatingsPanel } from "@/components/members/past-seatings-panel";
 import type { MemberSession } from "@/lib/auth";
 import { EXPERIENCES } from "@/lib/experiences";
 import { TABLE_FILTERS } from "@/lib/members-directory";
+import type { PastSeating } from "@/lib/past-seatings";
 import { SECTORS } from "@/lib/sectors";
 
 export type PendingApproval = {
@@ -65,6 +66,14 @@ export type DiscussionPost = {
   title: string;
   body: string;
   replies: number;
+};
+
+export type DiscussionReply = {
+  id: string;
+  author: string;
+  table: string;
+  body: string;
+  createdAt?: string | Date;
 };
 
 type Tab =
@@ -240,6 +249,7 @@ export function MembersArea({
   initialSaved = [],
   initialWaitlist = [],
   initialMembers = [],
+  initialPastSeatings = [],
 }: {
   session: MemberSession;
   initialPending?: PendingApproval[];
@@ -248,6 +258,7 @@ export function MembersArea({
   initialSaved?: string[];
   initialWaitlist?: WaitlistPerson[];
   initialMembers?: AdminMember[];
+  initialPastSeatings?: PastSeating[];
 }) {
   const router = useRouter();
   const [tab, setTab] = useState<Tab>("Overview");
@@ -273,6 +284,13 @@ export function MembersArea({
   const [inviteMessage, setInviteMessage] = useState<string | null>(null);
   const [memberBusyId, setMemberBusyId] = useState<string | null>(null);
   const [posting, setPosting] = useState(false);
+  const [openDiscussionId, setOpenDiscussionId] = useState<string | null>(null);
+  const [repliesById, setRepliesById] = useState<
+    Record<string, DiscussionReply[]>
+  >({});
+  const [replyDraft, setReplyDraft] = useState("");
+  const [replyBusy, setReplyBusy] = useState(false);
+  const [repliesLoading, setRepliesLoading] = useState(false);
 
   const isAdmin = session.role === "admin";
   const experience = EXPERIENCES.find((item) => item.slug === selectedExperience);
@@ -355,6 +373,63 @@ export function MembersArea({
       }
     } finally {
       setPosting(false);
+    }
+  }
+
+  async function openDiscussion(id: string) {
+    if (openDiscussionId === id) {
+      setOpenDiscussionId(null);
+      setReplyDraft("");
+      return;
+    }
+    setOpenDiscussionId(id);
+    setReplyDraft("");
+    if (repliesById[id]) return;
+    setRepliesLoading(true);
+    try {
+      const response = await fetch(`/api/members/discussions/${id}/replies`);
+      const data = (await response.json()) as { replies?: DiscussionReply[] };
+      if (response.ok && data.replies) {
+        setRepliesById((current) => ({ ...current, [id]: data.replies! }));
+      }
+    } finally {
+      setRepliesLoading(false);
+    }
+  }
+
+  async function postReply(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!openDiscussionId || !replyDraft.trim() || replyBusy) return;
+    setReplyBusy(true);
+    try {
+      const response = await fetch(
+        `/api/members/discussions/${openDiscussionId}/replies`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ body: replyDraft }),
+        },
+      );
+      const data = (await response.json()) as { reply?: DiscussionReply };
+      if (response.ok && data.reply) {
+        setRepliesById((current) => ({
+          ...current,
+          [openDiscussionId]: [
+            ...(current[openDiscussionId] ?? []),
+            data.reply!,
+          ],
+        }));
+        setDiscussions((current) =>
+          current.map((post) =>
+            post.id === openDiscussionId
+              ? { ...post, replies: post.replies + 1 }
+              : post,
+          ),
+        );
+        setReplyDraft("");
+      }
+    } finally {
+      setReplyBusy(false);
     }
   }
 
@@ -787,7 +862,12 @@ export function MembersArea({
             </>
           ) : null}
 
-          {tab === "Past Seatings" ? <PastSeatingsPanel /> : null}
+          {tab === "Past Seatings" ? (
+            <PastSeatingsPanel
+              initialEvents={initialPastSeatings}
+              isAdmin={isAdmin}
+            />
+          ) : null}
 
           {tab === "Membership Tiers" ? <MembershipTiersPanel /> : null}
 
@@ -898,19 +978,69 @@ export function MembersArea({
                 <p className="member-empty">No discussions yet. Start one above.</p>
               ) : null}
               <div className="member-discussion-list">
-                {discussions.map((post) => (
-                  <article key={post.id} className="member-person">
-                    <span className="member-label">
-                      {post.author} · Table {post.table}
-                    </span>
-                    <h2>{post.title}</h2>
-                    <p>{post.body}</p>
-                    <span className="member-label">
-                      {post.replies}{" "}
-                      {post.replies === 1 ? "reply" : "replies"}
-                    </span>
-                  </article>
-                ))}
+                {discussions.map((post) => {
+                  const isOpen = openDiscussionId === post.id;
+                  const thread = repliesById[post.id] ?? [];
+                  return (
+                    <article key={post.id} className="member-person">
+                      <span className="member-label">
+                        {post.author} · Table {post.table}
+                      </span>
+                      <h2>{post.title}</h2>
+                      <p>{post.body}</p>
+                      <button
+                        type="button"
+                        className="member-chip"
+                        onClick={() => openDiscussion(post.id)}
+                      >
+                        {isOpen
+                          ? "Hide thread"
+                          : `${post.replies} ${post.replies === 1 ? "reply" : "replies"}`}
+                      </button>
+                      {isOpen ? (
+                        <div className="member-discussion-thread">
+                          {repliesLoading && thread.length === 0 ? (
+                            <p className="member-sample-note">Loading replies…</p>
+                          ) : null}
+                          {thread.length === 0 && !repliesLoading ? (
+                            <p className="member-sample-note">
+                              No replies yet. Be the first.
+                            </p>
+                          ) : null}
+                          {thread.map((reply) => (
+                            <div key={reply.id} className="member-discussion-reply">
+                              <span className="member-label">
+                                {reply.author} · Table {reply.table}
+                              </span>
+                              <p>{reply.body}</p>
+                            </div>
+                          ))}
+                          <form
+                            className="member-compose member-reply-compose"
+                            onSubmit={postReply}
+                          >
+                            <textarea
+                              aria-label="Write a reply"
+                              placeholder="Write a reply…"
+                              rows={2}
+                              value={replyDraft}
+                              onChange={(event) =>
+                                setReplyDraft(event.target.value)
+                              }
+                            />
+                            <button
+                              type="submit"
+                              className="member-chip"
+                              disabled={replyBusy}
+                            >
+                              {replyBusy ? "Sending…" : "Reply"}
+                            </button>
+                          </form>
+                        </div>
+                      ) : null}
+                    </article>
+                  );
+                })}
               </div>
             </>
           ) : null}
