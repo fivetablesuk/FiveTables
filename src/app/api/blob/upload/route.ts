@@ -2,8 +2,6 @@ import { handleUpload, type HandleUploadBody } from "@vercel/blob/client";
 import { NextResponse } from "next/server";
 import { getMemberSession } from "@/lib/auth";
 
-export const runtime = "nodejs";
-
 const ALLOWED_CONTENT_TYPES = [
   "image/jpeg",
   "image/jpg",

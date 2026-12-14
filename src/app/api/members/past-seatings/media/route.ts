@@ -9,8 +9,6 @@ import {
   listPastSeatingsWithMedia,
 } from "@/lib/past-seatings-queries";
 
-export const runtime = "nodejs";
-
 const MAX_SERVER_BYTES = 4 * 1024 * 1024; // under Vercel request body limit
 
 function isAllowed(type: string) {
