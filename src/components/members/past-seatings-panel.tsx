@@ -224,14 +224,51 @@ export function PastSeatingsPanel({
     if (!file || !selected || !isAdmin || busy) return;
     setBusy(true);
     setMessage(null);
+
+    const isVideo =
+      file.type.startsWith("video/") ||
+      /\.(mp4|mov|webm|m4v|avi|mpeg|mpg)$/i.test(file.name);
+    const useServerUpload = file.size <= 4 * 1024 * 1024;
+
     try {
-      const blob = await upload(file.name, file, {
+      // Small photos/clips: reliable server upload with BLOB_READ_WRITE_TOKEN
+      if (useServerUpload) {
+        const form = new FormData();
+        form.set("seatingId", selected.id);
+        form.set("file", file);
+        const response = await fetch("/api/members/past-seatings/media", {
+          method: "POST",
+          body: form,
+        });
+        const data = (await response.json()) as {
+          events?: PastSeating[];
+          error?: string;
+          useClientUpload?: boolean;
+        };
+        if (response.ok && data.events) {
+          applyEvents(data.events, selected.id);
+          setMessage(isVideo ? "Video uploaded." : "Photo uploaded.");
+          return;
+        }
+        if (!data.useClientUpload) {
+          setMessage(data.error || "Unable to upload media.");
+          return;
+        }
+        // Fall through to client upload if server rejected for size.
+      }
+
+      // Larger files / videos: direct-to-Blob client upload (multipart)
+      const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_") || "upload.bin";
+      const pathname = `past-seatings/${selected.id}/${Date.now()}-${safeName}`;
+      const blob = await upload(pathname, file, {
         access: "public",
         handleUploadUrl: "/api/blob/upload",
         clientPayload: JSON.stringify({ purpose: "past-seating" }),
+        contentType: file.type || undefined,
+        multipart: isVideo || file.size > 4 * 1024 * 1024,
       });
 
-      const type = file.type.startsWith("video/") ? "video" : "photo";
+      const type = isVideo ? "video" : "photo";
       const response = await fetch("/api/members/past-seatings", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
@@ -247,13 +284,17 @@ export function PastSeatingsPanel({
         error?: string;
       };
       if (!response.ok || !data.events) {
-        setMessage(data.error || "Unable to save media.");
+        setMessage(data.error || "Uploaded to Blob, but failed to save in gallery.");
         return;
       }
       applyEvents(data.events, selected.id);
-      setMessage("Media uploaded.");
-    } catch {
-      setMessage("Upload failed. Check BLOB_READ_WRITE_TOKEN on Vercel.");
+      setMessage(isVideo ? "Video uploaded." : "Photo uploaded.");
+    } catch (error) {
+      const detail =
+        error instanceof Error && error.message
+          ? error.message
+          : "Upload failed.";
+      setMessage(detail);
     } finally {
       setBusy(false);
     }
@@ -480,7 +521,7 @@ export function PastSeatingsPanel({
               </p>
               <input
                 type="file"
-                accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm,video/quicktime"
+                accept="image/jpeg,image/jpg,image/png,image/webp,image/gif,image/heic,video/mp4,video/webm,video/quicktime,video/x-m4v,.mp4,.mov,.webm,.m4v,.jpg,.jpeg,.png,.webp,.gif"
                 className={fieldClass}
                 disabled={busy}
                 onChange={(e) => {
@@ -488,6 +529,10 @@ export function PastSeatingsPanel({
                   e.currentTarget.value = "";
                 }}
               />
+              <p className="member-sample-note">
+                Photos and videos supported. Large videos upload directly to
+                Vercel Blob (multipart).
+              </p>
               {message ? <p className="member-sample-note">{message}</p> : null}
             </div>
           ) : null}

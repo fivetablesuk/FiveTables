@@ -24,14 +24,21 @@ export function ProfileCompletion({ session }: { session: MemberSession }) {
     setUploading(true);
     setError(null);
     try {
-      const blob = await upload(file.name, file, {
+      const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_") || "avatar.jpg";
+      const blob = await upload(`profiles/${safeName}`, file, {
         access: "public",
         handleUploadUrl: "/api/blob/upload",
         clientPayload: JSON.stringify({ purpose: "profile" }),
+        contentType: file.type || "image/jpeg",
+        multipart: file.size > 4 * 1024 * 1024,
       });
       setAvatarUrl(blob.url);
-    } catch {
-      setError("Unable to upload photo. You can continue without one.");
+    } catch (err) {
+      setError(
+        err instanceof Error && err.message
+          ? err.message
+          : "Unable to upload photo. You can continue without one.",
+      );
     } finally {
       setUploading(false);
     }
