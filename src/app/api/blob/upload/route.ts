@@ -54,8 +54,11 @@ export async function POST(request: Request): Promise<NextResponse> {
           purpose = "profile";
         }
 
-        if (purpose === "past-seating" && session.role !== "admin") {
-          throw new Error("Only admins can upload past seating media.");
+        if (
+          (purpose === "past-seating" || purpose === "experience") &&
+          session.role !== "admin"
+        ) {
+          throw new Error("Only admins can upload gallery or experience media.");
         }
 
         return {

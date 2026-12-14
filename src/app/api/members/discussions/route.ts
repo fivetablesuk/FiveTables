@@ -48,6 +48,7 @@ export async function POST(request: Request) {
     })
     .returning({
       id: discussions.id,
+      authorId: discussions.authorId,
       author: discussions.authorName,
       table: discussions.tableRoman,
       title: discussions.title,

@@ -114,6 +114,32 @@ export const membershipRequests = pgTable("membership_requests", {
   reviewedAt: timestamp("reviewed_at", { withTimezone: true }),
 });
 
+export const experiences = pgTable(
+  "experiences",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    slug: text("slug").notNull(),
+    monthLabel: text("month_label").notNull(),
+    title: text("title").notNull(),
+    summary: text("summary").notNull(),
+    description: text("description").notNull().default(""),
+    image: text("image").notNull().default("/images/experiences/placeholder.jpg"),
+    heroImage: text("hero_image"),
+    detailsJson: text("details_json").notNull().default("[]"),
+    ctaHref: text("cta_href"),
+    ctaLabel: text("cta_label"),
+    status: text("status").notNull().default("draft"),
+    sortOrder: integer("sort_order").notNull().default(0),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [uniqueIndex("experiences_slug_idx").on(table.slug)],
+);
+
 export const pastSeatings = pgTable("past_seatings", {
   id: uuid("id").defaultRandom().primaryKey(),
   title: text("title").notNull(),

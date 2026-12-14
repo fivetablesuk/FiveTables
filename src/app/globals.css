@@ -664,6 +664,20 @@
   gap: 28px;
   display: grid;
 }
+.member-experience-card {
+  border: 1px solid var(--border);
+  background: var(--secondary);
+}
+.member-experience-media img {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+  display: block;
+}
+.member-experience-card .member-experience-copy {
+  padding: 18px 18px 22px;
+}
 .member-experience {
   border: 1px solid var(--border);
   min-width: 0;

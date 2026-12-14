@@ -40,6 +40,7 @@ export async function listDiscussions() {
   return db
     .select({
       id: discussions.id,
+      authorId: discussions.authorId,
       author: discussions.authorName,
       table: discussions.tableRoman,
       title: discussions.title,

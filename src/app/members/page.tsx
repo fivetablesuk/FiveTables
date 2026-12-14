@@ -12,6 +12,7 @@ import {
   getMemberSession,
   listPendingMembers,
 } from "@/lib/auth";
+import { listManagedExperiences } from "@/lib/experiences-queries";
 import {
   listApprovedDirectory,
   listDiscussions,
@@ -38,7 +39,7 @@ async function MembersGate() {
     return <MembersPending session={session} />;
   }
 
-  if (!session.profileComplete && session.role !== "admin") {
+  if (!session.profileComplete) {
     return <ProfileCompletion session={session} />;
   }
 
@@ -52,6 +53,7 @@ async function MembersGate() {
     waitlist,
     allMembers,
     pastSeatings,
+    experiences,
   ] = await Promise.all([
     isAdmin ? listPendingMembers() : Promise.resolve([]),
     listApprovedDirectory(),
@@ -60,6 +62,7 @@ async function MembersGate() {
     isAdmin ? listWaitlistEntries() : Promise.resolve([]),
     isAdmin ? listAllMembers() : Promise.resolve([]),
     listPastSeatingsWithMedia({ includeDrafts: isAdmin }),
+    listManagedExperiences({ includeDrafts: isAdmin }),
   ]);
 
   return (
@@ -69,6 +72,7 @@ async function MembersGate() {
       directory={directory}
       initialDiscussions={discussionPosts.map((post) => ({
         id: post.id,
+        authorId: post.authorId,
         author: post.author,
         table: post.table,
         title: post.title,
@@ -79,6 +83,7 @@ async function MembersGate() {
       initialWaitlist={waitlist}
       initialMembers={allMembers}
       initialPastSeatings={pastSeatings}
+      initialExperiences={experiences}
     />
   );
 }

@@ -4,10 +4,12 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState, type FormEvent, type ReactNode } from "react";
+import { ExperiencesPanel } from "@/components/members/experiences-panel";
 import { MembershipTiersPanel } from "@/components/members/membership-tiers-panel";
 import { PastSeatingsPanel } from "@/components/members/past-seatings-panel";
+import { ProfilePanel } from "@/components/members/profile-panel";
 import type { MemberSession } from "@/lib/auth";
-import { EXPERIENCES } from "@/lib/experiences";
+import type { ManagedExperience } from "@/lib/experiences-queries";
 import { TABLE_FILTERS } from "@/lib/members-directory";
 import type { PastSeating } from "@/lib/past-seatings";
 import { SECTORS } from "@/lib/sectors";
@@ -61,6 +63,7 @@ export type DirectoryPerson = {
 
 export type DiscussionPost = {
   id: string;
+  authorId?: string;
   author: string;
   table: string;
   title: string;
@@ -83,6 +86,7 @@ type Tab =
   | "The Exchange"
   | "Discussions"
   | "My Table"
+  | "Profile"
   | "Membership Tiers"
   | "Approvals"
   | "Early Access"
@@ -175,6 +179,20 @@ const NAV_ITEMS: { name: Tab; icon: ReactNode }[] = [
     ),
   },
   {
+    name: "Profile",
+    icon: (
+      <svg viewBox="0 0 24 24" fill="none" aria-hidden>
+        <circle cx="12" cy="9" r="3.2" stroke="currentColor" strokeWidth="1.4" />
+        <path
+          d="M5.5 19c1.5-3 3.8-4.5 6.5-4.5S17 16 18.5 19"
+          stroke="currentColor"
+          strokeWidth="1.4"
+          strokeLinecap="round"
+        />
+      </svg>
+    ),
+  },
+  {
     name: "Membership Tiers",
     icon: (
       <svg viewBox="0 0 24 24" fill="none" aria-hidden>
@@ -250,6 +268,7 @@ export function MembersArea({
   initialWaitlist = [],
   initialMembers = [],
   initialPastSeatings = [],
+  initialExperiences = [],
 }: {
   session: MemberSession;
   initialPending?: PendingApproval[];
@@ -259,17 +278,20 @@ export function MembersArea({
   initialWaitlist?: WaitlistPerson[];
   initialMembers?: AdminMember[];
   initialPastSeatings?: PastSeating[];
+  initialExperiences?: ManagedExperience[];
 }) {
   const router = useRouter();
+  const [liveSession, setLiveSession] = useState(session);
   const [tab, setTab] = useState<Tab>("Overview");
   const [saved, setSaved] = useState<string[]>(initialSaved);
+  const [experiences, setExperiences] =
+    useState<ManagedExperience[]>(initialExperiences);
   const [selectedExperience, setSelectedExperience] = useState<string | null>(
     null,
   );
   const [search, setSearch] = useState("");
   const [waitlistSearch, setWaitlistSearch] = useState("");
   const [tableFilter, setTableFilter] = useState("all");
-  const [showSampleOnly, setShowSampleOnly] = useState(false);
   const [discussions, setDiscussions] =
     useState<DiscussionPost[]>(initialDiscussions);
   const [draft, setDraft] = useState({ title: "", body: "" });
@@ -292,8 +314,10 @@ export function MembersArea({
   const [replyBusy, setReplyBusy] = useState(false);
   const [repliesLoading, setRepliesLoading] = useState(false);
 
-  const isAdmin = session.role === "admin";
-  const experience = EXPERIENCES.find((item) => item.slug === selectedExperience);
+  const isAdmin = liveSession.role === "admin";
+  const experience = experiences.find(
+    (item) => item.slug === selectedExperience,
+  );
 
   const filteredMembers = useMemo(() => {
     return directory.filter((member) => {
@@ -305,7 +329,7 @@ export function MembersArea({
   }, [directory, search, tableFilter]);
 
   const tableMembers = directory.filter(
-    (member) => member.table === session.table,
+    (member) => member.table === liveSession.table,
   );
 
   const filteredWaitlist = useMemo(() => {
@@ -394,6 +418,20 @@ export function MembersArea({
       }
     } finally {
       setRepliesLoading(false);
+    }
+  }
+
+  async function deleteDiscussion(id: string) {
+    if (!window.confirm("Delete this discussion?")) return;
+    try {
+      const response = await fetch(`/api/members/discussions/${id}`, {
+        method: "DELETE",
+      });
+      if (!response.ok) return;
+      setDiscussions((current) => current.filter((post) => post.id !== id));
+      if (openDiscussionId === id) setOpenDiscussionId(null);
+    } catch {
+      // keep list
     }
   }
 
@@ -742,7 +780,7 @@ export function MembersArea({
                     {isAdmin ? "Awaiting approval" : "On the calendar"}
                   </p>
                   <strong>
-                    {isAdmin ? pending.length : EXPERIENCES.length}
+                    {isAdmin ? pending.length : experiences.length}
                     <span>
                       {isAdmin ? "Member applications" : "Curated experiences"}
                     </span>
@@ -802,64 +840,32 @@ export function MembersArea({
                   </button>
                 </div>
                 <div className="member-experience-grid">
-                  {EXPERIENCES.slice(0, 2).map((item) => (
-                    <ExperienceCard
-                      key={item.slug}
-                      slug={item.slug}
-                      title={item.title}
-                      summary={item.summary}
-                      image={item.image}
-                      month={item.monthLabel}
-                    />
-                  ))}
+                  {experiences
+                    .filter((item) => isAdmin || item.status === "published")
+                    .slice(0, 2)
+                    .map((item) => (
+                      <ExperienceCard
+                        key={item.slug}
+                        slug={item.slug}
+                        title={item.title}
+                        summary={item.summary}
+                        image={item.image}
+                        month={item.monthLabel}
+                      />
+                    ))}
                 </div>
               </section>
             </>
           ) : null}
 
           {tab === "Experiences" ? (
-            <>
-              {renderWelcome(
-                "The members’ calendar",
-                "Experiences",
-                "A considered calendar of conversation, culture and shared pursuits.",
-              )}
-              <div className="member-filter-row">
-                <button
-                  type="button"
-                  className={!showSampleOnly ? "member-chip is-active" : "member-chip"}
-                  onClick={() => setShowSampleOnly(false)}
-                >
-                  All experiences
-                </button>
-                <button
-                  type="button"
-                  className={showSampleOnly ? "member-chip is-active" : "member-chip"}
-                  onClick={() => setShowSampleOnly(true)}
-                >
-                  Saved
-                </button>
-              </div>
-              {showSampleOnly && saved.length === 0 ? (
-                <p className="member-empty">No saved experiences yet.</p>
-              ) : (
-                <div className="member-experience-grid">
-                  {(showSampleOnly
-                    ? EXPERIENCES.filter((item) => saved.includes(item.slug))
-                    : EXPERIENCES
-                  ).map((item) => (
-                    <ExperienceCard
-                      key={item.slug}
-                      slug={item.slug}
-                      title={item.title}
-                      summary={item.summary}
-                      image={item.image}
-                      month={item.monthLabel}
-                    />
-                  ))}
-                </div>
-              )}
-            </>
+            <ExperiencesPanel
+              initialExperiences={experiences}
+              savedSlugs={saved}
+              isAdmin={isAdmin}
+              onToggleSave={toggleSave}
+              onExperiencesChange={setExperiences}
+            />
           ) : null}
 
           {tab === "Past Seatings" ? (
@@ -988,15 +994,26 @@ export function MembersArea({
                       </span>
                       <h2>{post.title}</h2>
                       <p>{post.body}</p>
-                      <button
-                        type="button"
-                        className="member-chip"
-                        onClick={() => openDiscussion(post.id)}
-                      >
-                        {isOpen
-                          ? "Hide thread"
-                          : `${post.replies} ${post.replies === 1 ? "reply" : "replies"}`}
-                      </button>
+                      <div className="seating-admin-actions">
+                        <button
+                          type="button"
+                          className="member-chip"
+                          onClick={() => openDiscussion(post.id)}
+                        >
+                          {isOpen
+                            ? "Hide thread"
+                            : `${post.replies} ${post.replies === 1 ? "reply" : "replies"}`}
+                        </button>
+                        {post.authorId === liveSession.id || isAdmin ? (
+                          <button
+                            type="button"
+                            className="member-back"
+                            onClick={() => deleteDiscussion(post.id)}
+                          >
+                            Delete
+                          </button>
+                        ) : null}
+                      </div>
                       {isOpen ? (
                         <div className="member-discussion-thread">
                           {repliesLoading && thread.length === 0 ? (
@@ -1045,11 +1062,18 @@ export function MembersArea({
             </>
           ) : null}
 
+          {tab === "Profile" ? (
+            <ProfilePanel
+              session={liveSession}
+              onSessionUpdate={setLiveSession}
+            />
+          ) : null}
+
           {tab === "My Table" ? (
             <>
               {renderWelcome(
-                `Your professional home · Table ${session.table}`,
-                session.tableName,
+                `Your professional home · Table ${liveSession.table}`,
+                liveSession.tableName,
                 "Founders, leaders and decision-makers. Shared ambition, different perspectives.",
               )}
               <div className="member-table-intro">
