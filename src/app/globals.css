@@ -1217,6 +1217,11 @@
   column-gap: 14px;
   min-height: 300px;
 }
+.seating-admin-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
 .seating-page-grid .seating-media {
   break-inside: avoid;
   aspect-ratio: auto;
@@ -1227,8 +1232,37 @@
   overflow: hidden;
   padding: 0;
   background: var(--secondary);
-  cursor: pointer;
   display: block;
+}
+.seating-media-open {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  color: inherit;
+  text-align: left;
+}
+.seating-media-delete {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 2;
+  border: 1px solid var(--border);
+  background: rgba(0, 0, 0, 0.72);
+  color: var(--foreground);
+  padding: 6px 10px;
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+.seating-viewer-toolbar {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
 }
 .seating-page-grid .seating-media img,
 .seating-page-grid .seating-media video {

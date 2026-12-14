@@ -2,8 +2,8 @@
 
 import { upload } from "@vercel/blob/client";
 import Image from "next/image";
-import { useMemo, useState, type FormEvent } from "react";
-import type { PastSeating } from "@/lib/past-seatings";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
+import type { PastSeating, PastSeatingStatus } from "@/lib/past-seatings";
 
 function SearchIcon() {
   return (
@@ -27,6 +27,16 @@ const PAGE_SIZE = 6;
 const fieldClass =
   "w-full border border-white/15 bg-transparent px-3 py-2 text-[0.85rem] font-light text-[#F5F0E8] outline-none placeholder:text-[#6A645A] focus:border-primary";
 
+const emptyForm = {
+  title: "",
+  dateLabel: "",
+  dateIso: "",
+  tablesLabel: "The Exchange",
+  venue: "London",
+};
+
+type EventForm = typeof emptyForm;
+
 export function PastSeatingsPanel({
   initialEvents,
   isAdmin = false,
@@ -41,19 +51,14 @@ export function PastSeatingsPanel({
   const [page, setPage] = useState(1);
   const [viewerId, setViewerId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [uploadMessage, setUploadMessage] = useState<string | null>(null);
-  const [newEvent, setNewEvent] = useState({
-    title: "",
-    dateLabel: "",
-    dateIso: "",
-    tablesLabel: "The Exchange",
-    venue: "London",
-  });
+  const [message, setMessage] = useState<string | null>(null);
+  const [newEvent, setNewEvent] = useState<EventForm>(emptyForm);
+  const [editForm, setEditForm] = useState<EventForm>(emptyForm);
 
   const filtered = useMemo(() => {
     const q = search.toLowerCase();
     return events.filter((event) =>
-      `${event.title} ${event.venue} ${event.tablesLabel}`
+      `${event.title} ${event.venue} ${event.tablesLabel} ${event.status}`
         .toLowerCase()
         .includes(q),
     );
@@ -61,6 +66,17 @@ export function PastSeatingsPanel({
 
   const selected =
     filtered.find((event) => event.id === selectedId) ?? filtered[0] ?? null;
+
+  useEffect(() => {
+    if (!selected) return;
+    setEditForm({
+      title: selected.title,
+      dateLabel: selected.dateLabel,
+      dateIso: selected.dateIso,
+      tablesLabel: selected.tablesLabel,
+      venue: selected.venue,
+    });
+  }, [selected?.id]);
 
   const media = useMemo(() => {
     if (!selected) return [];
@@ -73,35 +89,132 @@ export function PastSeatingsPanel({
   const pageMedia = media.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
   const viewer = media.find((item) => item.id === viewerId) ?? null;
 
-  async function createEvent(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+  function applyEvents(next: PastSeating[], preferId?: string) {
+    setEvents(next);
+    const keep =
+      preferId ||
+      (selectedId && next.some((e) => e.id === selectedId) ? selectedId : next[0]?.id);
+    setSelectedId(keep || "");
+  }
+
+  async function createEvent(status: PastSeatingStatus) {
     if (!isAdmin || busy) return;
+    if (!newEvent.title.trim() || !newEvent.dateLabel.trim() || !newEvent.dateIso) {
+      setMessage("Title and date are required.");
+      return;
+    }
     setBusy(true);
-    setUploadMessage(null);
+    setMessage(null);
     try {
       const response = await fetch("/api/members/past-seatings", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(newEvent),
+        body: JSON.stringify({ ...newEvent, status }),
+      });
+      const data = (await response.json()) as {
+        events?: PastSeating[];
+        id?: string;
+        error?: string;
+      };
+      if (!response.ok || !data.events) {
+        setMessage(data.error || "Unable to create seating.");
+        return;
+      }
+      applyEvents(data.events, data.id);
+      setNewEvent(emptyForm);
+      setMessage(
+        status === "draft"
+          ? "Draft saved. Upload media, then publish when ready."
+          : "Seating published.",
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function saveSelected(status: PastSeatingStatus) {
+    if (!isAdmin || !selected || busy) return;
+    setBusy(true);
+    setMessage(null);
+    try {
+      const response = await fetch("/api/members/past-seatings", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          id: selected.id,
+          ...editForm,
+          status,
+        }),
       });
       const data = (await response.json()) as {
         events?: PastSeating[];
         error?: string;
       };
       if (!response.ok || !data.events) {
-        setUploadMessage(data.error || "Unable to create seating.");
+        setMessage(data.error || "Unable to save.");
         return;
       }
-      setEvents(data.events);
-      if (data.events[0]) setSelectedId(data.events[0].id);
-      setNewEvent({
-        title: "",
-        dateLabel: "",
-        dateIso: "",
-        tablesLabel: "The Exchange",
-        venue: "London",
+      applyEvents(data.events, selected.id);
+      setMessage(status === "draft" ? "Draft saved." : "Published.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function deleteSeating() {
+    if (!isAdmin || !selected || busy) return;
+    if (
+      !window.confirm(
+        `Delete “${selected.title}” and all its media? This cannot be undone.`,
+      )
+    ) {
+      return;
+    }
+    setBusy(true);
+    setMessage(null);
+    try {
+      const response = await fetch("/api/members/past-seatings", {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ seatingId: selected.id }),
       });
-      setUploadMessage("Seating created. Upload photos or video below.");
+      const data = (await response.json()) as {
+        events?: PastSeating[];
+        error?: string;
+      };
+      if (!response.ok || !data.events) {
+        setMessage(data.error || "Unable to delete seating.");
+        return;
+      }
+      applyEvents(data.events);
+      setMessage("Seating deleted.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function deleteMedia(mediaId: string) {
+    if (!isAdmin || busy) return;
+    if (!window.confirm("Delete this media item?")) return;
+    setBusy(true);
+    setMessage(null);
+    try {
+      const response = await fetch("/api/members/past-seatings", {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ mediaId }),
+      });
+      const data = (await response.json()) as {
+        events?: PastSeating[];
+        error?: string;
+      };
+      if (!response.ok || !data.events) {
+        setMessage(data.error || "Unable to delete media.");
+        return;
+      }
+      applyEvents(data.events, selected?.id);
+      if (viewerId === mediaId) setViewerId(null);
+      setMessage("Media deleted.");
     } finally {
       setBusy(false);
     }
@@ -110,7 +223,7 @@ export function PastSeatingsPanel({
   async function uploadMedia(file: File | null) {
     if (!file || !selected || !isAdmin || busy) return;
     setBusy(true);
-    setUploadMessage(null);
+    setMessage(null);
     try {
       const blob = await upload(file.name, file, {
         access: "public",
@@ -134,16 +247,21 @@ export function PastSeatingsPanel({
         error?: string;
       };
       if (!response.ok || !data.events) {
-        setUploadMessage(data.error || "Unable to save media.");
+        setMessage(data.error || "Unable to save media.");
         return;
       }
-      setEvents(data.events);
-      setUploadMessage("Media uploaded.");
+      applyEvents(data.events, selected.id);
+      setMessage("Media uploaded.");
     } catch {
-      setUploadMessage("Upload failed. Check BLOB_READ_WRITE_TOKEN on Vercel.");
+      setMessage("Upload failed. Check BLOB_READ_WRITE_TOKEN on Vercel.");
     } finally {
       setBusy(false);
     }
+  }
+
+  function onCreateSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    void createEvent("draft");
   }
 
   return (
@@ -156,7 +274,10 @@ export function PastSeatingsPanel({
       </div>
 
       {isAdmin ? (
-        <form className="member-section member-compose space-y-3" onSubmit={createEvent}>
+        <form
+          className="member-section member-compose space-y-3"
+          onSubmit={onCreateSubmit}
+        >
           <p className="member-label">Admin · New past seating</p>
           <input
             className={fieldClass}
@@ -205,9 +326,19 @@ export function PastSeatingsPanel({
               }
             />
           </div>
-          <button type="submit" className="member-chip" disabled={busy}>
-            {busy ? "Saving…" : "Create seating"}
-          </button>
+          <div className="seating-admin-actions">
+            <button type="submit" className="member-chip" disabled={busy}>
+              {busy ? "Saving…" : "Save draft"}
+            </button>
+            <button
+              type="button"
+              className="member-chip"
+              disabled={busy}
+              onClick={() => createEvent("published")}
+            >
+              Publish
+            </button>
+          </div>
         </form>
       ) : null}
 
@@ -238,9 +369,13 @@ export function PastSeatingsPanel({
                 setSelectedId(event.id);
                 setPage(1);
                 setFilter("all");
+                setMessage(null);
               }}
             >
-              <strong>{event.title}</strong>
+              <strong>
+                {event.title}
+                {isAdmin && event.status === "draft" ? " · Draft" : ""}
+              </strong>
               <span>{event.dateLabel}</span>
             </button>
           ))}
@@ -259,6 +394,7 @@ export function PastSeatingsPanel({
             <div>
               <p className="member-label">
                 {selected.tablesLabel} · {selected.dateLabel}
+                {isAdmin ? ` · ${selected.status}` : ""}
               </p>
               <h2>{selected.title}</h2>
               <p className="seating-location">{selected.venue}</p>
@@ -266,18 +402,93 @@ export function PastSeatingsPanel({
           </div>
 
           {isAdmin ? (
-            <div className="member-section member-compose" style={{ marginBottom: 20 }}>
-              <p className="member-label">Upload photo or video</p>
+            <div className="member-section member-compose space-y-3" style={{ marginBottom: 20 }}>
+              <p className="member-label">Edit seating</p>
+              <input
+                className={fieldClass}
+                placeholder="Title"
+                value={editForm.title}
+                onChange={(e) =>
+                  setEditForm((c) => ({ ...c, title: e.target.value }))
+                }
+              />
+              <div className="grid gap-3 sm:grid-cols-2">
+                <input
+                  className={fieldClass}
+                  placeholder="Date label"
+                  value={editForm.dateLabel}
+                  onChange={(e) =>
+                    setEditForm((c) => ({ ...c, dateLabel: e.target.value }))
+                  }
+                />
+                <input
+                  className={fieldClass}
+                  type="date"
+                  value={editForm.dateIso}
+                  onChange={(e) =>
+                    setEditForm((c) => ({ ...c, dateIso: e.target.value }))
+                  }
+                />
+              </div>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <input
+                  className={fieldClass}
+                  placeholder="Tables label"
+                  value={editForm.tablesLabel}
+                  onChange={(e) =>
+                    setEditForm((c) => ({ ...c, tablesLabel: e.target.value }))
+                  }
+                />
+                <input
+                  className={fieldClass}
+                  placeholder="Venue"
+                  value={editForm.venue}
+                  onChange={(e) =>
+                    setEditForm((c) => ({ ...c, venue: e.target.value }))
+                  }
+                />
+              </div>
+              <div className="seating-admin-actions">
+                <button
+                  type="button"
+                  className="member-chip"
+                  disabled={busy}
+                  onClick={() => saveSelected("draft")}
+                >
+                  Save draft
+                </button>
+                <button
+                  type="button"
+                  className="member-chip"
+                  disabled={busy}
+                  onClick={() => saveSelected("published")}
+                >
+                  Publish
+                </button>
+                <button
+                  type="button"
+                  className="member-back"
+                  disabled={busy}
+                  onClick={() => deleteSeating()}
+                >
+                  Delete seating
+                </button>
+              </div>
+
+              <p className="member-label" style={{ marginTop: 12 }}>
+                Upload photo or video
+              </p>
               <input
                 type="file"
                 accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm,video/quicktime"
                 className={fieldClass}
                 disabled={busy}
-                onChange={(e) => uploadMedia(e.target.files?.[0] ?? null)}
+                onChange={(e) => {
+                  void uploadMedia(e.target.files?.[0] ?? null);
+                  e.currentTarget.value = "";
+                }}
               />
-              {uploadMessage ? (
-                <p className="member-sample-note">{uploadMessage}</p>
-              ) : null}
+              {message ? <p className="member-sample-note">{message}</p> : null}
             </div>
           ) : null}
 
@@ -338,36 +549,55 @@ export function PastSeatingsPanel({
           ) : (
             <div className="seating-page-grid">
               {pageMedia.map((item) => (
-                <button
+                <div
                   key={item.id}
-                  type="button"
                   className={
                     item.type === "video"
                       ? "seating-media seating-media-video"
                       : "seating-media"
                   }
-                  aria-label={`Open ${item.caption}`}
-                  onClick={() => setViewerId(item.id)}
                 >
-                  {item.type === "video" ? (
-                    <video src={item.src} muted playsInline preload="metadata" />
-                  ) : (
-                    <Image
-                      src={item.src}
-                      alt=""
-                      width={640}
-                      height={800}
-                      sizes="(max-width:900px) 50vw, 220px"
-                      unoptimized={item.src.includes("blob.vercel-storage.com")}
-                    />
-                  )}
-                  {item.type === "video" ? (
-                    <span className="seating-play">
-                      <PlayIcon />
-                    </span>
+                  <button
+                    type="button"
+                    className="seating-media-open"
+                    aria-label={`Open ${item.caption}`}
+                    onClick={() => setViewerId(item.id)}
+                  >
+                    {item.type === "video" ? (
+                      <video
+                        src={item.src}
+                        muted
+                        playsInline
+                        preload="metadata"
+                      />
+                    ) : (
+                      <Image
+                        src={item.src}
+                        alt=""
+                        width={640}
+                        height={800}
+                        sizes="(max-width:900px) 50vw, 220px"
+                        unoptimized={item.src.includes("blob.vercel-storage.com")}
+                      />
+                    )}
+                    {item.type === "video" ? (
+                      <span className="seating-play">
+                        <PlayIcon />
+                      </span>
+                    ) : null}
+                    <span className="seating-caption">{item.caption}</span>
+                  </button>
+                  {isAdmin ? (
+                    <button
+                      type="button"
+                      className="seating-media-delete"
+                      disabled={busy}
+                      onClick={() => deleteMedia(item.id)}
+                    >
+                      Delete
+                    </button>
                   ) : null}
-                  <span className="seating-caption">{item.caption}</span>
-                </button>
+                </div>
               ))}
             </div>
           )}
@@ -387,13 +617,25 @@ export function PastSeatingsPanel({
             aria-label={viewer.caption}
             onClick={(event) => event.stopPropagation()}
           >
-            <button
-              type="button"
-              className="member-back"
-              onClick={() => setViewerId(null)}
-            >
-              Close
-            </button>
+            <div className="seating-viewer-toolbar">
+              <button
+                type="button"
+                className="member-back"
+                onClick={() => setViewerId(null)}
+              >
+                Close
+              </button>
+              {isAdmin ? (
+                <button
+                  type="button"
+                  className="member-back"
+                  disabled={busy}
+                  onClick={() => deleteMedia(viewer.id)}
+                >
+                  Delete media
+                </button>
+              ) : null}
+            </div>
             <div className="seating-viewer-media">
               {viewer.type === "video" ? (
                 <video src={viewer.src} controls autoPlay playsInline />

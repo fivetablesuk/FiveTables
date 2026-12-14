@@ -121,7 +121,11 @@ export const pastSeatings = pgTable("past_seatings", {
   dateIso: text("date_iso").notNull(),
   tablesLabel: text("tables_label").notNull(),
   venue: text("venue").notNull(),
+  status: text("status").notNull().default("draft"),
   createdAt: timestamp("created_at", { withTimezone: true })
+    .defaultNow()
+    .notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true })
     .defaultNow()
     .notNull(),
 });

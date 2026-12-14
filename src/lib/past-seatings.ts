@@ -5,6 +5,8 @@ export type PastSeatingMedia = {
   caption: string;
 };
 
+export type PastSeatingStatus = "draft" | "published";
+
 export type PastSeating = {
   id: string;
   title: string;
@@ -12,6 +14,7 @@ export type PastSeating = {
   dateIso: string;
   tablesLabel: string;
   venue: string;
+  status: PastSeatingStatus;
   media: PastSeatingMedia[];
 };
 
@@ -23,6 +26,7 @@ export const PAST_SEATINGS: PastSeating[] = [
     dateIso: "2026-07-18",
     tablesLabel: "Table V & The Exchange",
     venue: "Poolhouse · London",
+    status: "published",
     media: [
       {
         id: "ph-1",
@@ -69,6 +73,7 @@ export const PAST_SEATINGS: PastSeating[] = [
     dateIso: "2026-09-14",
     tablesLabel: "All five Tables",
     venue: "Private dining · London",
+    status: "published",
     media: [
       {
         id: "fd-1",

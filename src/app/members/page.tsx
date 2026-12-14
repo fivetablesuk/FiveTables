@@ -59,7 +59,7 @@ async function MembersGate() {
     listSavedExperienceSlugs(session.id),
     isAdmin ? listWaitlistEntries() : Promise.resolve([]),
     isAdmin ? listAllMembers() : Promise.resolve([]),
-    listPastSeatingsWithMedia(),
+    listPastSeatingsWithMedia({ includeDrafts: isAdmin }),
   ]);
 
   return (
