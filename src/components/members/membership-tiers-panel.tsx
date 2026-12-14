@@ -106,10 +106,12 @@ export function MembershipTiersPanel({
                 {tier.term}
               </span>
               <h2>{tier.name}</h2>
-              <p className="tier-plan-price">
-                {tier.price}
-                {tier.priceNote ? <span>{tier.priceNote}</span> : null}
-              </p>
+              {tier.price ? (
+                <p className="tier-plan-price">
+                  {tier.price}
+                  {tier.priceNote ? <span>{tier.priceNote}</span> : null}
+                </p>
+              ) : null}
               <p className="tier-plan-welcome">{tier.summary}</p>
               <ul>
                 {tier.features.map((feature) => (

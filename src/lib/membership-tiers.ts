@@ -19,7 +19,7 @@ export const MEMBERSHIP_TIERS: MembershipTier[] = [
     term: "Complimentary",
     price: "Complimentary",
     summary:
-      "Join our community for four months, with one event of your choice included.",
+      "Join our community for 12 months, with 4 events of your choice included.",
     billingNote: "Upgrade to Table membership whenever you're ready.",
     features: [
       "Seat at your sector Table",
@@ -33,10 +33,9 @@ export const MEMBERSHIP_TIERS: MembershipTier[] = [
     id: "table",
     name: "Table Member",
     term: "Full membership",
-    price: "£395",
-    priceNote: "per year · £32.92 a month",
+    price: "",
     summary: "Full membership",
-    billingNote: "Or pay in installments with Klarna or Clearpay",
+    billingNote: "Pricing coming soon. Request membership to be notified.",
     features: [
       "Everything in Cohort Member",
       "Extended access across all five Tables",
@@ -50,11 +49,9 @@ export const MEMBERSHIP_TIERS: MembershipTier[] = [
     id: "vip",
     name: "VIP Host",
     term: "Reserved for Hosts & patrons",
-    price: "£1,250",
-    priceNote: "per year · £104.17 a month",
+    price: "",
     summary: "Reserved for Hosts & patrons",
-    billingNote:
-      "All events included · or pay in installments with Klarna or Clearpay",
+    billingNote: "Pricing coming soon. Invitation-only.",
     features: [
       "Everything in Table Member",
       "All events free — every experience included",
