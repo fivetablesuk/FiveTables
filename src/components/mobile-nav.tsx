@@ -13,7 +13,7 @@ const subLinkClass =
 const navItems = [
   { href: "/the-five-tables", label: "The Five Tables" },
   { href: "/experiences", label: "Experiences" },
-  { href: "/apply", label: "Register Your Interest" },
+  { href: "/membership", label: "Membership" },
 ] as const;
 
 function MenuIcon({ open }: { open: boolean }) {
@@ -178,13 +178,13 @@ export function MobileNav() {
               >
                 Member Login
               </Link>
-              <Link
-                href="/apply"
-                onClick={close}
-                className="inline-flex min-h-12 w-full items-center justify-center bg-primary px-5 py-3.5 text-[0.68rem] tracking-[0.18em] text-primary-foreground uppercase transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-4 focus-visible:outline-ring"
-              >
-                Register Your Interest
-              </Link>
+            <Link
+              href="/membership"
+              onClick={close}
+              className="inline-flex min-h-12 w-full items-center justify-center bg-primary px-5 py-3.5 text-[0.68rem] tracking-[0.18em] text-primary-foreground uppercase transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-4 focus-visible:outline-ring"
+            >
+              Membership
+            </Link>
             </div>
           </div>
         </div>

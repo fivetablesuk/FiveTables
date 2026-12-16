@@ -199,8 +199,12 @@ export function WaitlistForm() {
         </p>
       ) : null}
 
-      <div className="waitlist-actions text-center">
-        <button type="submit" disabled={disabled} className="btn-gold">
+      <div className="waitlist-actions">
+        <button
+          type="submit"
+          disabled={disabled}
+          className="btn-gold submit-waitlist"
+        >
           {disabled ? "Submitting…" : "Join the Waiting List"}
         </button>
       </div>

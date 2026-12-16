@@ -64,8 +64,8 @@ export function SiteHeader() {
           <Link href="/experiences" className={navLinkClass}>
             Experiences
           </Link>
-          <Link href="/apply" className={navLinkClass}>
-            Register Your Interest
+          <Link href="/membership" className={navLinkClass}>
+            Membership
           </Link>
         </nav>
 

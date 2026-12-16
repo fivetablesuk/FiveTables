@@ -27,7 +27,7 @@ export default function Home() {
             sizes="100vw"
           />
           <div className="hero-overlay" aria-hidden />
-          <div className="home-hero-content relative z-10 text-center fade-up">
+          <div className="home-hero-content relative z-10 animate-rise text-center">
             <p className="eyebrow hero-eyebrow">
               A Private Community for Black Professionals
             </p>
@@ -37,7 +37,7 @@ export default function Home() {
               An invitation-led community across five sectors — good company and
               exceptional conversation.
             </p>
-            <a href="#early-access" className="btn-gold">
+            <a href="#early-access" className="btn-gold gold-button">
               Join the Waiting List
             </a>
           </div>
@@ -77,7 +77,7 @@ export default function Home() {
               touch.
             </p>
             <WaitlistForm />
-            <p className="mt-8 text-center text-xs leading-6 text-muted-foreground">
+            <p className="waitlist-note">
               Joining the waiting list does not guarantee an invitation.
             </p>
           </div>
