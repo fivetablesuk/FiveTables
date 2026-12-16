@@ -54,6 +54,11 @@ export function PastSeatingsPanel({
   const [message, setMessage] = useState<string | null>(null);
   const [newEvent, setNewEvent] = useState<EventForm>(emptyForm);
   const [editForm, setEditForm] = useState<EventForm>(emptyForm);
+  const [tagFilter, setTagFilter] = useState<string>("all");
+  const [editingCaptionId, setEditingCaptionId] = useState<string | null>(null);
+  const [captionDraft, setCaptionDraft] = useState("");
+  const [editingTagsId, setEditingTagsId] = useState<string | null>(null);
+  const [tagsDraft, setTagsDraft] = useState("");
 
   const filtered = useMemo(() => {
     const q = search.toLowerCase();
@@ -76,14 +81,30 @@ export function PastSeatingsPanel({
       tablesLabel: selected.tablesLabel,
       venue: selected.venue,
     });
+    setTagFilter("all");
+    setEditingCaptionId(null);
+    setEditingTagsId(null);
   }, [selected?.id]);
+
+  const availableTags = useMemo(() => {
+    if (!selected) return [];
+    const set = new Set<string>();
+    for (const item of selected.media) {
+      for (const tag of item.tags ?? []) set.add(tag);
+    }
+    return [...set].sort();
+  }, [selected]);
 
   const media = useMemo(() => {
     if (!selected) return [];
-    return selected.media.filter(
-      (item) => filter === "all" || item.type === filter,
-    );
-  }, [selected, filter]);
+    return selected.media.filter((item) => {
+      if (filter !== "all" && item.type !== filter) return false;
+      if (tagFilter !== "all" && !(item.tags ?? []).includes(tagFilter)) {
+        return false;
+      }
+      return true;
+    });
+  }, [selected, filter, tagFilter]);
 
   const pageCount = Math.max(1, Math.ceil(media.length / PAGE_SIZE));
   const pageMedia = media.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
@@ -218,6 +239,55 @@ export function PastSeatingsPanel({
     } finally {
       setBusy(false);
     }
+  }
+
+  async function mediaAction(
+    mediaId: string,
+    action: "pin" | "up" | "down" | "caption" | "tags",
+    extra?: { caption?: string; tags?: string },
+  ) {
+    if (!isAdmin || busy) return;
+    setBusy(true);
+    setMessage(null);
+    try {
+      const response = await fetch("/api/members/past-seatings", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          mediaId,
+          mediaAction: action,
+          ...extra,
+        }),
+      });
+      const data = (await response.json()) as {
+        events?: PastSeating[];
+        error?: string;
+      };
+      if (!response.ok || !data.events) {
+        setMessage(data.error || "Unable to update gallery.");
+        return;
+      }
+      applyEvents(data.events, selected?.id);
+      if (action === "pin") {
+        setPage(1);
+        setMessage("Pinned to the front of the gallery.");
+      } else if (action === "up" || action === "down") {
+        setMessage("Gallery order updated.");
+      } else if (action === "caption") {
+        setEditingCaptionId(null);
+        setMessage("Caption saved.");
+      } else if (action === "tags") {
+        setEditingTagsId(null);
+        setMessage("Tags saved.");
+      }
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function mediaOrderIndex(mediaId: string) {
+    if (!selected) return -1;
+    return selected.media.findIndex((item) => item.id === mediaId);
   }
 
   async function uploadMedia(file: File | null) {
@@ -530,8 +600,8 @@ export function PastSeatingsPanel({
                 }}
               />
               <p className="member-sample-note">
-                Photos and videos supported. Large videos upload directly to
-                Vercel Blob (multipart).
+                Photos and videos upload to Vercel Blob. Pin an item to show it
+                first; use Move up / down for order; tag for filters.
               </p>
               {message ? <p className="member-sample-note">{message}</p> : null}
             </div>
@@ -561,6 +631,43 @@ export function PastSeatingsPanel({
                   {label}
                 </button>
               ))}
+              {availableTags.length > 0 ? (
+                <>
+                  <button
+                    type="button"
+                    className={
+                      tagFilter === "all"
+                        ? "member-chip is-active"
+                        : "member-chip"
+                    }
+                    aria-pressed={tagFilter === "all"}
+                    onClick={() => {
+                      setTagFilter("all");
+                      setPage(1);
+                    }}
+                  >
+                    All tags
+                  </button>
+                  {availableTags.map((tag) => (
+                    <button
+                      key={tag}
+                      type="button"
+                      className={
+                        tagFilter === tag
+                          ? "member-chip is-active"
+                          : "member-chip"
+                      }
+                      aria-pressed={tagFilter === tag}
+                      onClick={() => {
+                        setTagFilter(tag);
+                        setPage(1);
+                      }}
+                    >
+                      #{tag}
+                    </button>
+                  ))}
+                </>
+              ) : null}
             </div>
             <div className="seating-pagination">
               <button
@@ -593,57 +700,183 @@ export function PastSeatingsPanel({
             <p className="member-empty">No media for this seating yet.</p>
           ) : (
             <div className="seating-page-grid">
-              {pageMedia.map((item) => (
-                <div
-                  key={item.id}
-                  className={
-                    item.type === "video"
-                      ? "seating-media seating-media-video"
-                      : "seating-media"
-                  }
-                >
-                  <button
-                    type="button"
-                    className="seating-media-open"
-                    aria-label={`Open ${item.caption}`}
-                    onClick={() => setViewerId(item.id)}
+              {pageMedia.map((item) => {
+                const orderIndex = mediaOrderIndex(item.id);
+                const isFirst = orderIndex === 0;
+                const isLast =
+                  selected !== null &&
+                  orderIndex === selected.media.length - 1;
+                return (
+                  <div
+                    key={item.id}
+                    className={
+                      item.type === "video"
+                        ? "seating-media seating-media-video"
+                        : "seating-media"
+                    }
                   >
-                    {item.type === "video" ? (
-                      <video
-                        src={item.src}
-                        muted
-                        playsInline
-                        preload="metadata"
-                      />
-                    ) : (
-                      <Image
-                        src={item.src}
-                        alt=""
-                        width={640}
-                        height={800}
-                        sizes="(max-width:900px) 50vw, 220px"
-                        unoptimized={item.src.includes("blob.vercel-storage.com")}
-                      />
-                    )}
-                    {item.type === "video" ? (
-                      <span className="seating-play">
-                        <PlayIcon />
-                      </span>
+                    {isFirst ? (
+                      <span className="seating-media-pin-badge">Pinned</span>
                     ) : null}
-                    <span className="seating-caption">{item.caption}</span>
-                  </button>
-                  {isAdmin ? (
                     <button
                       type="button"
-                      className="seating-media-delete"
-                      disabled={busy}
-                      onClick={() => deleteMedia(item.id)}
+                      className="seating-media-open"
+                      aria-label={`Open ${item.caption}`}
+                      onClick={() => setViewerId(item.id)}
                     >
-                      Delete
+                      {item.type === "video" ? (
+                        <video
+                          src={item.src}
+                          muted
+                          playsInline
+                          preload="metadata"
+                        />
+                      ) : (
+                        <Image
+                          src={item.src}
+                          alt=""
+                          width={640}
+                          height={800}
+                          sizes="(max-width:900px) 50vw, 220px"
+                          unoptimized={item.src.includes(
+                            "blob.vercel-storage.com",
+                          )}
+                        />
+                      )}
+                      {item.type === "video" ? (
+                        <span className="seating-play">
+                          <PlayIcon />
+                        </span>
+                      ) : null}
+                      <span className="seating-caption">
+                        <span>{item.caption}</span>
+                        {(item.tags ?? []).length > 0 ? (
+                          <span className="seating-caption-tags">
+                            {(item.tags ?? []).map((tag) => `#${tag}`).join(" ")}
+                          </span>
+                        ) : null}
+                      </span>
                     </button>
-                  ) : null}
-                </div>
-              ))}
+                    {isAdmin ? (
+                      <div className="seating-media-actions">
+                        <button
+                          type="button"
+                          disabled={busy || isFirst}
+                          onClick={() => mediaAction(item.id, "pin")}
+                        >
+                          Pin first
+                        </button>
+                        <button
+                          type="button"
+                          disabled={busy || isFirst}
+                          onClick={() => mediaAction(item.id, "up")}
+                        >
+                          Up
+                        </button>
+                        <button
+                          type="button"
+                          disabled={busy || isLast}
+                          onClick={() => mediaAction(item.id, "down")}
+                        >
+                          Down
+                        </button>
+                        <button
+                          type="button"
+                          disabled={busy}
+                          onClick={() => {
+                            setEditingCaptionId(item.id);
+                            setCaptionDraft(item.caption);
+                            setEditingTagsId(null);
+                          }}
+                        >
+                          Caption
+                        </button>
+                        <button
+                          type="button"
+                          disabled={busy}
+                          onClick={() => {
+                            setEditingTagsId(item.id);
+                            setTagsDraft((item.tags ?? []).join(", "));
+                            setEditingCaptionId(null);
+                          }}
+                        >
+                          Tags
+                        </button>
+                        <button
+                          type="button"
+                          className="is-danger"
+                          disabled={busy}
+                          onClick={() => deleteMedia(item.id)}
+                        >
+                          Delete
+                        </button>
+                      </div>
+                    ) : null}
+                    {isAdmin && editingCaptionId === item.id ? (
+                      <div className="seating-media-edit">
+                        <input
+                          className={fieldClass}
+                          value={captionDraft}
+                          onChange={(e) => setCaptionDraft(e.target.value)}
+                          placeholder="Caption"
+                        />
+                        <div className="seating-admin-actions">
+                          <button
+                            type="button"
+                            className="member-chip"
+                            disabled={busy}
+                            onClick={() =>
+                              mediaAction(item.id, "caption", {
+                                caption: captionDraft,
+                              })
+                            }
+                          >
+                            Save caption
+                          </button>
+                          <button
+                            type="button"
+                            className="member-back"
+                            onClick={() => setEditingCaptionId(null)}
+                          >
+                            Cancel
+                          </button>
+                        </div>
+                      </div>
+                    ) : null}
+                    {isAdmin && editingTagsId === item.id ? (
+                      <div className="seating-media-edit">
+                        <input
+                          className={fieldClass}
+                          value={tagsDraft}
+                          onChange={(e) => setTagsDraft(e.target.value)}
+                          placeholder="Tags (comma-separated, e.g. dinner, lounge)"
+                        />
+                        <div className="seating-admin-actions">
+                          <button
+                            type="button"
+                            className="member-chip"
+                            disabled={busy}
+                            onClick={() =>
+                              mediaAction(item.id, "tags", {
+                                tags: tagsDraft,
+                              })
+                            }
+                          >
+                            Save tags
+                          </button>
+                          <button
+                            type="button"
+                            className="member-back"
+                            onClick={() => setEditingTagsId(null)}
+                          >
+                            Cancel
+                          </button>
+                        </div>
+                      </div>
+                    ) : null}
+                  </div>
+                );
+              })}
             </div>
           )}
         </div>

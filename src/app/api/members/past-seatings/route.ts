@@ -4,10 +4,14 @@ import { NextResponse } from "next/server";
 import { db } from "@/db";
 import { pastSeatingMedia, pastSeatings } from "@/db/schema";
 import { getMemberSession } from "@/lib/auth";
+import { serializeMediaTags } from "@/lib/past-seatings";
 import {
   getPastSeatingById,
   getPastSeatingMediaById,
   listPastSeatingsWithMedia,
+  listSeatingMediaOrdered,
+  nextMediaSortOrder,
+  rewriteSeatingMediaOrder,
 } from "@/lib/past-seatings-queries";
 
 function normalizeStatus(value?: string) {
@@ -90,6 +94,7 @@ export async function PUT(request: Request) {
     url?: string;
     caption?: string;
     type?: string;
+    tags?: string | string[];
   };
 
   try {
@@ -102,6 +107,13 @@ export async function PUT(request: Request) {
   const url = body.url?.trim() ?? "";
   const caption = body.caption?.trim() || "Gallery item";
   const type = body.type === "video" ? "video" : "photo";
+  const tags = serializeMediaTags(
+    Array.isArray(body.tags)
+      ? body.tags
+      : String(body.tags || "")
+          .split(",")
+          .map((tag) => tag.trim()),
+  );
 
   if (!seatingId || !url) {
     return NextResponse.json(
@@ -115,11 +127,14 @@ export async function PUT(request: Request) {
     return NextResponse.json({ error: "Seating not found." }, { status: 404 });
   }
 
+  const sortOrder = await nextMediaSortOrder(seatingId);
   await db.insert(pastSeatingMedia).values({
     seatingId,
     url,
     caption,
     type,
+    tags,
+    sortOrder,
   });
 
   await db
@@ -131,7 +146,7 @@ export async function PUT(request: Request) {
   return NextResponse.json({ ok: true, events });
 }
 
-/** Update seating details / save draft / publish */
+/** Update seating details / save draft / publish — or reorder / caption gallery media */
 export async function PATCH(request: Request) {
   const session = await getMemberSession();
   if (!session || session.role !== "admin") {
@@ -146,12 +161,71 @@ export async function PATCH(request: Request) {
     tablesLabel?: string;
     venue?: string;
     status?: string;
+    mediaId?: string;
+    mediaAction?: "pin" | "up" | "down" | "caption" | "tags";
+    caption?: string;
+    tags?: string | string[];
   };
 
   try {
     body = (await request.json()) as typeof body;
   } catch {
     return NextResponse.json({ error: "Invalid request." }, { status: 400 });
+  }
+
+  const mediaId = body.mediaId?.trim() ?? "";
+  if (mediaId && body.mediaAction) {
+    const item = await getPastSeatingMediaById(mediaId);
+    if (!item) {
+      return NextResponse.json({ error: "Media not found." }, { status: 404 });
+    }
+
+    if (body.mediaAction === "caption" || body.mediaAction === "tags") {
+      const patch: { caption?: string; tags?: string } = {};
+      if (body.mediaAction === "caption" || body.caption !== undefined) {
+        patch.caption = body.caption?.trim() || "Gallery item";
+      }
+      if (body.mediaAction === "tags" || body.tags !== undefined) {
+        patch.tags = serializeMediaTags(
+          Array.isArray(body.tags)
+            ? body.tags
+            : String(body.tags || "")
+                .split(",")
+                .map((tag) => tag.trim()),
+        );
+      }
+      await db
+        .update(pastSeatingMedia)
+        .set(patch)
+        .where(eq(pastSeatingMedia.id, mediaId));
+      await db
+        .update(pastSeatings)
+        .set({ updatedAt: new Date() })
+        .where(eq(pastSeatings.id, item.seatingId));
+      const events = await listPastSeatingsWithMedia({ includeDrafts: true });
+      return NextResponse.json({ ok: true, events });
+    }
+
+    const ordered = await listSeatingMediaOrdered(item.seatingId);
+    const ids = ordered.map((row) => row.id);
+    const index = ids.indexOf(mediaId);
+    if (index < 0) {
+      return NextResponse.json({ error: "Media not found in gallery." }, { status: 404 });
+    }
+
+    const next = [...ids];
+    if (body.mediaAction === "pin") {
+      next.splice(index, 1);
+      next.unshift(mediaId);
+    } else if (body.mediaAction === "up" && index > 0) {
+      [next[index - 1], next[index]] = [next[index]!, next[index - 1]!];
+    } else if (body.mediaAction === "down" && index < next.length - 1) {
+      [next[index], next[index + 1]] = [next[index + 1]!, next[index]!];
+    }
+
+    await rewriteSeatingMediaOrder(item.seatingId, next);
+    const events = await listPastSeatingsWithMedia({ includeDrafts: true });
+    return NextResponse.json({ ok: true, events });
   }
 
   const id = body.id?.trim() ?? "";
@@ -235,10 +309,11 @@ export async function DELETE(request: Request) {
       // DB delete still proceeds if blob cleanup fails
     }
     await db.delete(pastSeatingMedia).where(eq(pastSeatingMedia.id, mediaId));
-    await db
-      .update(pastSeatings)
-      .set({ updatedAt: new Date() })
-      .where(eq(pastSeatings.id, item.seatingId));
+    const remaining = await listSeatingMediaOrdered(item.seatingId);
+    await rewriteSeatingMediaOrder(
+      item.seatingId,
+      remaining.map((row) => row.id),
+    );
   } else if (seatingId) {
     const seating = await getPastSeatingById(seatingId);
     if (!seating) {

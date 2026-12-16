@@ -70,7 +70,7 @@ export default async function ExperienceDetailPage({
           />
           <div className="relative z-10 mx-auto w-full max-w-4xl px-4 pb-10 pt-28 sm:px-6 sm:pb-12 sm:pt-32 md:px-10">
             <p className="eyebrow mb-4">{experience.monthLabel}</p>
-            <h1 className="max-w-3xl font-serif text-[clamp(1.85rem,6vw,3.25rem)] font-normal leading-[1.1] tracking-[0.04em] text-foreground uppercase">
+            <h1 className="max-w-3xl font-serif text-[clamp(1.85rem,6vw,3.25rem)] font-normal leading-[1.1] text-foreground">
               {experience.title}
             </h1>
           </div>

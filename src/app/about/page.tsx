@@ -90,8 +90,8 @@ export default function AboutPage() {
         </section>
 
         <section className="mx-auto max-w-2xl px-6 py-16 text-center">
-          <p className="mb-8 font-serif text-xl italic leading-relaxed text-foreground sm:text-2xl">
-            This is not a networking group.
+          <p className="mb-7 font-serif text-base italic leading-relaxed text-foreground sm:text-lg">
+            Connection without pressure, not a networking event.
           </p>
           <div className="space-y-6">
             <p className="leading-8 text-muted-foreground">
@@ -106,13 +106,14 @@ export default function AboutPage() {
             </p>
             <p className="leading-8 text-muted-foreground">
               Relationships develop organically through shared experiences,
-              rather than transactional networking, unsolicited business pitches
-              or pressure to exchange contact information.
+              rather than transactional networking, forced introductions,
+              unsolicited business pitches or pressure to exchange contact
+              information.
             </p>
             <p className="leading-8 text-muted-foreground">
-              Mentoring, professional exposure, education, access to
-              opportunities, community initiatives and charitable activities are
-              ambitions for our future impact, not existing programmes.
+              Looking ahead, we hope to give back through mentoring, education
+              and charitable work. These are future ambitions, not current
+              programmes.
             </p>
           </div>
         </section>

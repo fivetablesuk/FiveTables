@@ -11,6 +11,7 @@ import { ProfilePanel } from "@/components/members/profile-panel";
 import type { MemberSession } from "@/lib/auth";
 import type { ManagedExperience } from "@/lib/experiences-queries";
 import { TABLE_FILTERS } from "@/lib/members-directory";
+import type { MembershipRequestRow } from "@/lib/membership-requests";
 import type { PastSeating } from "@/lib/past-seatings";
 import { SECTORS } from "@/lib/sectors";
 
@@ -269,6 +270,7 @@ export function MembersArea({
   initialMembers = [],
   initialPastSeatings = [],
   initialExperiences = [],
+  initialMembershipRequests = [],
 }: {
   session: MemberSession;
   initialPending?: PendingApproval[];
@@ -279,6 +281,7 @@ export function MembersArea({
   initialMembers?: AdminMember[];
   initialPastSeatings?: PastSeating[];
   initialExperiences?: ManagedExperience[];
+  initialMembershipRequests?: MembershipRequestRow[];
 }) {
   const router = useRouter();
   const [liveSession, setLiveSession] = useState(session);
@@ -305,6 +308,15 @@ export function MembersArea({
   const [inviteBusyId, setInviteBusyId] = useState<string | null>(null);
   const [inviteMessage, setInviteMessage] = useState<string | null>(null);
   const [memberBusyId, setMemberBusyId] = useState<string | null>(null);
+  const [membershipRequests, setMembershipRequests] = useState(
+    initialMembershipRequests,
+  );
+  const [membershipRequestBusyId, setMembershipRequestBusyId] = useState<
+    string | null
+  >(null);
+  const [membershipRequestMessage, setMembershipRequestMessage] = useState<
+    string | null
+  >(null);
   const [posting, setPosting] = useState(false);
   const [openDiscussionId, setOpenDiscussionId] = useState<string | null>(null);
   const [repliesById, setRepliesById] = useState<
@@ -490,6 +502,36 @@ export function MembersArea({
       }
     } finally {
       setApprovalBusyId(null);
+    }
+  }
+
+  async function handleMembershipRequest(
+    id: string,
+    action: "approve" | "reject",
+  ) {
+    setMembershipRequestBusyId(id);
+    setMembershipRequestMessage(null);
+    try {
+      const response = await fetch("/api/admin/membership-requests", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id, action }),
+      });
+      const data = (await response.json()) as {
+        requests?: MembershipRequestRow[];
+        message?: string;
+        error?: string;
+      };
+      if (!response.ok) {
+        setMembershipRequestMessage(data.error || "Unable to update request.");
+        return;
+      }
+      if (data.requests) setMembershipRequests(data.requests);
+      setMembershipRequestMessage(data.message || "Request updated.");
+    } catch {
+      setMembershipRequestMessage("Unable to update request. Please try again.");
+    } finally {
+      setMembershipRequestBusyId(null);
     }
   }
 
@@ -1126,54 +1168,135 @@ export function MembersArea({
               {renderWelcome(
                 "Admin",
                 "Approvals",
-                "People who have created an account and are waiting for access.",
+                "Account access and membership tier requests — review before payment.",
               )}
-              {pending.length === 0 ? (
-                <p className="member-empty">No one is waiting for approval.</p>
-              ) : (
-                <div className="member-discussion-list">
-                  {pending.map((person) => (
-                    <article
-                      key={person.id}
-                      className="member-person"
-                      style={{
-                        display: "grid",
-                        gridTemplateColumns: "minmax(0, 1fr) auto",
-                        alignItems: "center",
-                        gap: 16,
-                      }}
-                    >
-                      <div>
-                        <h2>{person.name || "No name given"}</h2>
-                        <p>{person.email}</p>
-                        <span className="member-label">
-                          {person.tableName || person.sector || "No Table chosen"}{" "}
-                          · Joined{" "}
-                          {new Date(person.createdAt).toLocaleDateString("en-GB")}
-                        </span>
-                      </div>
-                      <div style={{ display: "flex", gap: 8 }}>
-                        <button
-                          type="button"
-                          className="member-chip"
-                          disabled={approvalBusyId === person.id}
-                          onClick={() => handleApproval(person.id, "approve")}
-                        >
-                          Approve
-                        </button>
-                        <button
-                          type="button"
-                          className="member-back"
-                          disabled={approvalBusyId === person.id}
-                          onClick={() => handleApproval(person.id, "reject")}
-                        >
-                          Reject
-                        </button>
-                      </div>
-                    </article>
-                  ))}
-                </div>
-              )}
+              <section className="member-section" style={{ marginBottom: 28 }}>
+                <p className="member-label">Account access</p>
+                {pending.length === 0 ? (
+                  <p className="member-empty">No one is waiting for approval.</p>
+                ) : (
+                  <div className="member-discussion-list">
+                    {pending.map((person) => (
+                      <article
+                        key={person.id}
+                        className="member-person"
+                        style={{
+                          display: "grid",
+                          gridTemplateColumns: "minmax(0, 1fr) auto",
+                          alignItems: "center",
+                          gap: 16,
+                        }}
+                      >
+                        <div>
+                          <h2>{person.name || "No name given"}</h2>
+                          <p>{person.email}</p>
+                          <span className="member-label">
+                            {person.tableName ||
+                              person.sector ||
+                              "No Table chosen"}{" "}
+                            · Joined{" "}
+                            {new Date(person.createdAt).toLocaleDateString(
+                              "en-GB",
+                            )}
+                          </span>
+                        </div>
+                        <div style={{ display: "flex", gap: 8 }}>
+                          <button
+                            type="button"
+                            className="member-chip"
+                            disabled={approvalBusyId === person.id}
+                            onClick={() => handleApproval(person.id, "approve")}
+                          >
+                            Approve
+                          </button>
+                          <button
+                            type="button"
+                            className="member-back"
+                            disabled={approvalBusyId === person.id}
+                            onClick={() => handleApproval(person.id, "reject")}
+                          >
+                            Reject
+                          </button>
+                        </div>
+                      </article>
+                    ))}
+                  </div>
+                )}
+              </section>
+
+              <section className="member-section">
+                <p className="member-label">Membership tier requests</p>
+                <p className="member-sample-note" style={{ marginBottom: 14 }}>
+                  Approve before arranging payment. Stripe membership checkout
+                  stays manual until launch links are ready.
+                </p>
+                {membershipRequestMessage ? (
+                  <p className="member-sample-note" role="status">
+                    {membershipRequestMessage}
+                  </p>
+                ) : null}
+                {membershipRequests.length === 0 ? (
+                  <p className="member-empty">No tier requests yet.</p>
+                ) : (
+                  <div className="member-discussion-list">
+                    {membershipRequests.map((request) => (
+                      <article
+                        key={request.id}
+                        className="member-person"
+                        style={{
+                          display: "grid",
+                          gridTemplateColumns: "minmax(0, 1fr) auto",
+                          alignItems: "center",
+                          gap: 16,
+                        }}
+                      >
+                        <div>
+                          <h2>{request.memberName}</h2>
+                          <p>{request.memberEmail}</p>
+                          <span className="member-label">
+                            {request.tierLabel} · {request.status} ·{" "}
+                            {new Date(request.createdAt).toLocaleDateString(
+                              "en-GB",
+                            )}
+                          </span>
+                        </div>
+                        {request.status === "pending" ? (
+                          <div style={{ display: "flex", gap: 8 }}>
+                            <button
+                              type="button"
+                              className="member-chip"
+                              disabled={
+                                membershipRequestBusyId === request.id
+                              }
+                              onClick={() =>
+                                handleMembershipRequest(request.id, "approve")
+                              }
+                            >
+                              Approve tier
+                            </button>
+                            <button
+                              type="button"
+                              className="member-back"
+                              disabled={
+                                membershipRequestBusyId === request.id
+                              }
+                              onClick={() =>
+                                handleMembershipRequest(request.id, "reject")
+                              }
+                            >
+                              Reject
+                            </button>
+                          </div>
+                        ) : (
+                          <span className="member-label">
+                            {request.status}
+                          </span>
+                        )}
+                      </article>
+                    ))}
+                  </div>
+                )}
+              </section>
             </>
           ) : null}
 

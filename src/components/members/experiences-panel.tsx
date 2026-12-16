@@ -116,6 +116,54 @@ export function ExperiencesPanel({
     }
   }
 
+  async function moveExperience(id: string, direction: "up" | "down") {
+    if (!isAdmin || busy) return;
+    const ordered = [...items].sort(
+      (a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0),
+    );
+    const index = ordered.findIndex((item) => item.id === id);
+    if (index < 0) return;
+    const swapWith = direction === "up" ? index - 1 : index + 1;
+    if (swapWith < 0 || swapWith >= ordered.length) return;
+
+    const next = [...ordered];
+    [next[index], next[swapWith]] = [next[swapWith]!, next[index]!];
+    setBusy(true);
+    setMessage(null);
+    try {
+      // Persist both sides with distinct 0-based positions so ties still reorder.
+      const first = await fetch("/api/members/experiences", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id: next[index]!.id, sortOrder: index }),
+      });
+      if (!first.ok) {
+        setMessage("Unable to reorder.");
+        return;
+      }
+      const second = await fetch("/api/members/experiences", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          id: next[swapWith]!.id,
+          sortOrder: swapWith,
+        }),
+      });
+      const data = (await second.json()) as {
+        experiences?: ManagedExperience[];
+        error?: string;
+      };
+      if (!second.ok || !data.experiences) {
+        setMessage(data.error || "Unable to reorder.");
+        return;
+      }
+      commit(data.experiences);
+      setMessage("Experience order updated.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function deleteExperience(id: string, title: string) {
     if (!isAdmin || busy) return;
     if (!window.confirm(`Delete “${title}”?`)) return;
@@ -332,6 +380,7 @@ export function ExperiencesPanel({
         <div className="member-experience-grid">
           {visible.map((item) => {
             const isSaved = savedSlugs.includes(item.slug);
+            const orderIndex = items.findIndex((row) => row.id === item.id);
             return (
               <article key={item.id} className="member-experience-card">
                 <div className="member-experience-media">
@@ -363,13 +412,39 @@ export function ExperiencesPanel({
                         <button
                           type="button"
                           className="member-chip"
+                          disabled={busy}
                           onClick={() => beginEdit(item)}
                         >
                           Edit
                         </button>
                         <button
                           type="button"
+                          className="member-chip"
+                          disabled={busy || orderIndex <= 0}
+                          onClick={() =>
+                            void moveExperience(item.id, "up")
+                          }
+                        >
+                          Move up
+                        </button>
+                        <button
+                          type="button"
+                          className="member-chip"
+                          disabled={
+                            busy ||
+                            orderIndex < 0 ||
+                            orderIndex >= items.length - 1
+                          }
+                          onClick={() =>
+                            void moveExperience(item.id, "down")
+                          }
+                        >
+                          Move down
+                        </button>
+                        <button
+                          type="button"
                           className="member-back"
+                          disabled={busy}
                           onClick={() => deleteExperience(item.id, item.title)}
                         >
                           Delete

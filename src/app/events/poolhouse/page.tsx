@@ -194,7 +194,7 @@ export default function PoolhouseEventPage() {
 
         <section className="mb-9 text-center sm:mb-10">
           <p className="eyebrow mb-4">Private Event</p>
-          <h1 className="font-serif text-[clamp(2.6rem,12vw,3.75rem)] font-normal leading-none tracking-[0.08em] text-foreground uppercase">
+          <h1 className="font-serif text-[clamp(2.6rem,12vw,3.75rem)] font-normal leading-none text-foreground">
             Poolhouse
           </h1>
           <p className="mx-auto mt-5 max-w-xs font-serif text-[0.95rem] italic leading-relaxed text-foreground/90 sm:max-w-sm sm:text-base">

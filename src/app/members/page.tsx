@@ -18,6 +18,7 @@ import {
   listDiscussions,
   listSavedExperienceSlugs,
 } from "@/lib/members-queries";
+import { listMembershipRequests } from "@/lib/membership-requests";
 import { listPastSeatingsWithMedia } from "@/lib/past-seatings-queries";
 import { listWaitlistEntries } from "@/lib/waitlist-queries";
 
@@ -54,6 +55,7 @@ async function MembersGate() {
     allMembers,
     pastSeatings,
     experiences,
+    membershipRequests,
   ] = await Promise.all([
     isAdmin ? listPendingMembers() : Promise.resolve([]),
     listApprovedDirectory(),
@@ -63,6 +65,7 @@ async function MembersGate() {
     isAdmin ? listAllMembers() : Promise.resolve([]),
     listPastSeatingsWithMedia({ includeDrafts: isAdmin }),
     listManagedExperiences({ includeDrafts: isAdmin }),
+    isAdmin ? listMembershipRequests() : Promise.resolve([]),
   ]);
 
   return (
@@ -84,6 +87,7 @@ async function MembersGate() {
       initialMembers={allMembers}
       initialPastSeatings={pastSeatings}
       initialExperiences={experiences}
+      initialMembershipRequests={membershipRequests}
     />
   );
 }

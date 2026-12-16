@@ -1,7 +1,10 @@
 import { asc, desc, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { pastSeatingMedia, pastSeatings } from "@/db/schema";
-import type { PastSeatingStatus } from "@/lib/past-seatings";
+import {
+  parseMediaTags,
+  type PastSeatingStatus,
+} from "@/lib/past-seatings";
 
 export async function listPastSeatingsWithMedia(options?: {
   includeDrafts?: boolean;
@@ -19,23 +22,58 @@ export async function listPastSeatingsWithMedia(options?: {
     .from(pastSeatingMedia)
     .orderBy(asc(pastSeatingMedia.sortOrder), asc(pastSeatingMedia.createdAt));
 
-  return events.map((event) => ({
-    id: event.id,
-    title: event.title,
-    dateLabel: event.dateLabel,
-    dateIso: event.dateIso,
-    tablesLabel: event.tablesLabel,
-    venue: event.venue,
-    status: (event.status === "published" ? "published" : "draft") as PastSeatingStatus,
-    media: media
+  return events.map((event) => {
+    const items = media
       .filter((item) => item.seatingId === event.id)
-      .map((item) => ({
+      .map((item, index) => ({
         id: item.id,
         type: (item.type === "video" ? "video" : "photo") as "photo" | "video",
         src: item.url,
         caption: item.caption || "Gallery item",
-      })),
-  }));
+        tags: parseMediaTags(item.tags),
+        sortOrder: item.sortOrder,
+        pinned: index === 0,
+      }));
+
+    return {
+      id: event.id,
+      title: event.title,
+      dateLabel: event.dateLabel,
+      dateIso: event.dateIso,
+      tablesLabel: event.tablesLabel,
+      venue: event.venue,
+      status: (event.status === "published" ? "published" : "draft") as PastSeatingStatus,
+      media: items,
+    };
+  });
+}
+
+/** Rewrite 0..n sortOrder for a seating's gallery (first = shown first). */
+export async function rewriteSeatingMediaOrder(seatingId: string, orderedIds: string[]) {
+  for (let index = 0; index < orderedIds.length; index += 1) {
+    await db
+      .update(pastSeatingMedia)
+      .set({ sortOrder: index })
+      .where(eq(pastSeatingMedia.id, orderedIds[index]!));
+  }
+  await db
+    .update(pastSeatings)
+    .set({ updatedAt: new Date() })
+    .where(eq(pastSeatings.id, seatingId));
+}
+
+export async function listSeatingMediaOrdered(seatingId: string) {
+  return db
+    .select()
+    .from(pastSeatingMedia)
+    .where(eq(pastSeatingMedia.seatingId, seatingId))
+    .orderBy(asc(pastSeatingMedia.sortOrder), asc(pastSeatingMedia.createdAt));
+}
+
+export async function nextMediaSortOrder(seatingId: string) {
+  const rows = await listSeatingMediaOrdered(seatingId);
+  if (rows.length === 0) return 0;
+  return Math.max(...rows.map((row) => row.sortOrder)) + 1;
 }
 
 export async function getPastSeatingById(id: string) {

@@ -1606,6 +1606,57 @@
   text-transform: uppercase;
   cursor: pointer;
 }
+.seating-media-pin-badge {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  z-index: 2;
+  border: 1px solid var(--border);
+  background: rgba(0, 0, 0, 0.72);
+  color: var(--foreground);
+  padding: 5px 9px;
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.seating-media-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 10px;
+  border-top: 1px solid var(--border);
+  background: rgba(0, 0, 0, 0.35);
+}
+.seating-media-actions button {
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--foreground);
+  padding: 5px 8px;
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+.seating-media-actions button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+.seating-media-actions button.is-danger {
+  border-color: rgba(180, 80, 70, 0.55);
+  color: #f0c4be;
+}
+.seating-media-edit {
+  padding: 10px;
+  border-top: 1px solid var(--border);
+  display: grid;
+  gap: 8px;
+}
+.seating-caption-tags {
+  display: block;
+  opacity: 0.75;
+  font-size: 0.78em;
+  letter-spacing: 0.04em;
+}
 .seating-viewer-toolbar {
   display: flex;
   gap: 10px;

@@ -7,6 +7,7 @@ import { getMemberSession } from "@/lib/auth";
 import {
   getPastSeatingById,
   listPastSeatingsWithMedia,
+  nextMediaSortOrder,
 } from "@/lib/past-seatings-queries";
 
 const MAX_SERVER_BYTES = 4 * 1024 * 1024; // under Vercel request body limit
@@ -91,11 +92,13 @@ export async function POST(request: Request) {
     });
 
     const type = contentType.startsWith("video/") ? "video" : "photo";
+    const sortOrder = await nextMediaSortOrder(seatingId);
     await db.insert(pastSeatingMedia).values({
       seatingId,
       url: blob.url,
       caption: file.name.replace(/\.[^.]+$/, "") || "Gallery item",
       type,
+      sortOrder,
     });
     await db
       .update(pastSeatings)
