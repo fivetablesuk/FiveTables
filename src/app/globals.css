@@ -123,6 +123,14 @@
     scroll-behavior: smooth;
   }
 
+  html.mobile-menu-open {
+    overflow: hidden;
+  }
+
+  html.mobile-menu-open .site-header {
+    z-index: 105;
+  }
+
   body {
     background-color: var(--color-background);
     color: var(--color-foreground);
