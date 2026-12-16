@@ -4,10 +4,10 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 
 const linkClass =
-  "block py-4 text-[0.72rem] tracking-[0.28em] text-primary uppercase transition-colors hover:text-foreground focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-4 focus-visible:outline-ring";
+  "block py-4 text-[0.72rem] tracking-[0.18em] text-muted-foreground uppercase transition-colors hover:text-primary focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-4 focus-visible:outline-ring";
 
 const subLinkClass =
-  "block py-3 pl-1 text-[0.68rem] font-light tracking-[0.12em] text-primary/75 transition-colors hover:text-foreground focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-4 focus-visible:outline-ring";
+  "block py-3 pl-1 text-[0.68rem] font-light tracking-[0.12em] text-muted-foreground transition-colors hover:text-primary focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-4 focus-visible:outline-ring";
 
 const navItems = [
   { href: "/the-five-tables", label: "The Five Tables" },
@@ -78,7 +78,7 @@ export function MobileNav() {
         role="dialog"
         aria-modal="true"
         aria-label="Site navigation"
-        className={`fixed inset-0 z-50 bg-black transition-[opacity,visibility] duration-300 ease-out ${
+        className={`fixed inset-0 z-50 bg-background transition-[opacity,visibility] duration-300 ease-out ${
           open
             ? "visible opacity-100"
             : "pointer-events-none invisible opacity-0"
@@ -91,13 +91,13 @@ export function MobileNav() {
               open ? "translate-y-0" : "translate-y-3"
             }`}
           >
-            <div className="border-t border-white/10">
+            <div className="border-t border-border">
               <Link href="/" className={linkClass} onClick={close}>
                 Home
               </Link>
             </div>
 
-            <div className="border-t border-white/10">
+            <div className="border-t border-border">
               <button
                 type="button"
                 className={`${linkClass} flex w-full items-center justify-between text-left`}
@@ -107,7 +107,7 @@ export function MobileNav() {
                 About
                 <svg
                   viewBox="0 0 12 8"
-                  className={`h-1.5 w-2.5 shrink-0 text-primary transition-transform duration-200 ${
+                  className={`h-1.5 w-2.5 shrink-0 text-current transition-transform duration-200 ${
                     aboutOpen ? "rotate-180" : ""
                   }`}
                   fill="none"
@@ -129,7 +129,7 @@ export function MobileNav() {
                     : "max-h-0 opacity-0"
                 }`}
               >
-                <div className="border-t border-white/6 pb-2">
+                <div className="border-t border-border/60 pb-2">
                   <Link
                     href="/about"
                     className={subLinkClass}
@@ -149,21 +149,21 @@ export function MobileNav() {
             </div>
 
             {navItems.map((item) => (
-              <div key={item.href} className="border-t border-white/10">
+              <div key={item.href} className="border-t border-border">
                 <Link href={item.href} className={linkClass} onClick={close}>
                   {item.label}
                 </Link>
               </div>
             ))}
 
-            <div className="border-t border-b border-white/10" />
+            <div className="border-t border-b border-border" />
           </nav>
 
           <div className="mx-auto flex w-full max-w-sm flex-col gap-4 pt-8">
             <Link
               href="/login"
               onClick={close}
-              className="inline-flex w-full items-center justify-center border border-primary/80 px-5 py-3.5 text-[0.62rem] tracking-[0.22em] text-primary uppercase transition-colors hover:border-primary hover:bg-primary hover:text-primary-foreground focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-4 focus-visible:outline-ring"
+              className="inline-flex w-full items-center justify-center border border-border px-5 py-3.5 text-[0.62rem] tracking-[0.18em] text-foreground uppercase transition-colors hover:border-primary hover:text-primary focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-4 focus-visible:outline-ring"
             >
               Member Login
             </Link>
