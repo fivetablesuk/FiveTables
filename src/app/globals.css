@@ -343,6 +343,18 @@
   font-weight: 400;
   line-height: 1.1;
 }
+.section-title {
+  margin: 16px 0 32px;
+  font-family: var(--font-serif);
+  font-size: 36px;
+  font-weight: 400;
+  line-height: 1.2;
+  letter-spacing: 0;
+}
+.join-band {
+  text-align: center;
+  padding: 80px 24px;
+}
 .hero-description {
   max-width: 448px;
   margin: 0 auto 32px;
@@ -350,6 +362,288 @@
   font-size: 14px;
   line-height: 28px;
   font-weight: 300;
+}
+
+/* —— Home (Lovable exact) —— */
+.home-hero {
+  min-height: 72svh;
+}
+.home-hero-content {
+  width: 100%;
+  max-width: 768px;
+  padding: 96px 40px 48px;
+}
+.hero-eyebrow {
+  margin: 0 auto 20px;
+}
+.home-title {
+  font-family: var(--font-serif);
+  letter-spacing: 0.42em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  margin-bottom: 16px;
+  font-size: 68px;
+  font-weight: 400;
+  line-height: 1.05;
+}
+.home-tagline {
+  font-family: var(--font-serif);
+  color: var(--foreground);
+  margin-bottom: 20px;
+  font-size: 20px;
+  font-style: italic;
+  line-height: 28px;
+}
+.sector-section {
+  border-block: 1px solid var(--border);
+  padding: 56px 40px;
+}
+.sector-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  max-width: 1024px;
+  margin: auto;
+}
+.sector-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  border-right: 1px solid var(--border);
+  padding: 0 16px;
+}
+.sector-item:last-child {
+  border: 0;
+}
+.sector-item > span {
+  font: 300 28px / 36px var(--font-serif);
+  color: var(--primary);
+}
+.sector-rule {
+  width: 28px;
+  height: 1px;
+  margin: 8px 0 12px;
+  background: var(--primary);
+}
+.home-tables.sector-section {
+  border: 0;
+  padding: 80px 40px;
+}
+.home-tables-heading {
+  text-align: center;
+  margin: 0 auto 72px;
+}
+.home-tables-heading > .eyebrow {
+  letter-spacing: 0;
+}
+.home-tables-heading h2 {
+  margin: 24px 0 28px;
+  font: 400 48px / 1.2 var(--font-serif);
+  letter-spacing: 0;
+}
+.home-tables-description {
+  max-width: 880px;
+  margin: auto;
+  color: var(--muted-foreground);
+  font-size: 17px;
+  line-height: 28px;
+  font-weight: 300;
+}
+.home-tables .sector-grid {
+  max-width: 1280px;
+  border: 1px solid var(--border);
+}
+.home-tables .sector-item {
+  min-height: 312px;
+  padding: 52px 20px 40px;
+}
+.home-tables .home-table-label {
+  margin-bottom: 22px;
+  color: var(--primary);
+  font: 400 11px / 18px var(--font-sans);
+  letter-spacing: 0;
+  text-transform: uppercase;
+}
+.home-tables .sector-item > span {
+  font: 400 52px / 1 var(--font-serif);
+}
+.home-tables .sector-rule {
+  width: 40px;
+  margin: 30px 0;
+}
+.home-tables .sector-item h3 {
+  max-width: 220px;
+  font: 400 22px / 1.4 var(--font-serif);
+  letter-spacing: 0;
+}
+.early-access {
+  padding: 64px 40px;
+  scroll-margin-top: 64px;
+}
+.waitlist-title {
+  margin: 16px 0 24px;
+  text-align: center;
+  font: 400 44px / 1.15 var(--font-serif);
+  letter-spacing: 0;
+}
+.waitlist-description {
+  margin-bottom: 40px;
+  text-align: center;
+  color: var(--muted-foreground);
+  font-size: 14px;
+  line-height: 28px;
+  font-weight: 300;
+}
+.waitlist-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: end;
+  gap: 40px 32px;
+}
+.waitlist-form > .eyebrow,
+.waitlist-form > p,
+.waitlist-form > button,
+.waitlist-form > [role="alert"],
+.waitlist-form > .waitlist-actions {
+  grid-column: 1 / -1;
+}
+.waitlist-form label {
+  display: block;
+  min-width: 0;
+}
+.waitlist-form label.sm\:col-span-2,
+.waitlist-form label.waitlist-span-2 {
+  grid-column: 1 / -1;
+}
+.waitlist-form input,
+.waitlist-form select {
+  width: 100%;
+  border: 0;
+  border-bottom: 1px solid var(--input);
+  background: transparent;
+  padding: 12px 0;
+  color: var(--foreground);
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 300;
+  outline: none;
+  transition: border-color 0.15s ease;
+}
+.waitlist-form input:focus,
+.waitlist-form select:focus {
+  border-bottom-color: var(--primary);
+}
+.waitlist-form select {
+  appearance: none;
+  border-radius: 0;
+  background-color: var(--background);
+}
+@media (width >= 640px) {
+  .waitlist-form label > .eyebrow {
+    display: block;
+    min-height: 3em;
+  }
+}
+@media (width >= 768px) and (width <= 1023px) {
+  .home-tables .sector-item {
+    padding-inline: 12px;
+  }
+  .home-tables .sector-item h3 {
+    font-size: 19px;
+  }
+}
+@media (width <= 767px) {
+  .home-hero {
+    min-height: 68svh;
+  }
+  .home-title {
+    letter-spacing: 0.3em;
+    font-size: 52px;
+  }
+  .home-tables.sector-section {
+    padding: 56px 24px;
+  }
+  .home-tables-heading {
+    margin-bottom: 40px;
+  }
+  .home-tables-heading h2 {
+    margin: 20px 0;
+    font-size: 36px;
+  }
+  .home-tables-description {
+    font-size: 15px;
+    line-height: 26px;
+  }
+  .home-tables .sector-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0;
+  }
+  .home-tables .sector-item {
+    border-right: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+    min-height: 256px;
+    padding: 32px 16px;
+  }
+  .home-tables .sector-item:nth-child(2n) {
+    border-right: 0;
+  }
+  .home-tables .sector-item:last-child {
+    border: 0;
+    grid-column: 1 / -1;
+    min-height: 240px;
+  }
+  .home-tables .sector-item h3 {
+    font-size: 21px;
+  }
+  .home-tables .sector-rule {
+    margin: 24px 0;
+  }
+  .early-access {
+    padding: 56px 24px;
+  }
+}
+@media (width <= 639px) {
+  .home-hero {
+    min-height: 62svh;
+  }
+  .home-hero-content {
+    padding: 76px 16px 68px;
+  }
+  .hero-eyebrow {
+    max-width: 288px;
+    margin-bottom: 16px;
+    letter-spacing: 0.2em;
+  }
+  .home-title {
+    letter-spacing: 0.2em;
+    white-space: nowrap;
+    margin-bottom: 12px;
+    font-size: 34px;
+  }
+  .home-tagline {
+    margin-bottom: 16px;
+    font-size: 18px;
+  }
+  .early-access {
+    padding: 48px 16px;
+  }
+  .waitlist-title {
+    margin-top: 12px;
+    font-size: 32px;
+  }
+  .waitlist-description {
+    margin-bottom: 32px;
+    font-size: 13px;
+    line-height: 24px;
+  }
+  .waitlist-form {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 32px;
+  }
+  .waitlist-form input,
+  .waitlist-form select {
+    font-size: 16px;
+  }
 }
 .experiences-grid {
   display: grid;

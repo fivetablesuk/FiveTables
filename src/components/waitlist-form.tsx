@@ -81,134 +81,117 @@ export function WaitlistForm() {
     <form
       onSubmit={onSubmit}
       noValidate
-      className="fade-up space-y-6 text-left sm:space-y-8"
+      className="waitlist-form fade-up text-left"
       aria-busy={disabled}
     >
-      <div className="grid gap-6 sm:gap-8 md:grid-cols-2">
-        <div>
-          <label htmlFor="name" className="eyebrow mb-2 block sm:mb-3">
-            Full name
-          </label>
-          <input
-            id="name"
-            name="name"
-            type="text"
-            autoComplete="name"
-            required
-            disabled={disabled}
-            aria-invalid={Boolean(errors.name)}
-            aria-describedby={errors.name ? "name-error" : undefined}
-            className="field text-base sm:text-sm"
-            placeholder="Your full name"
-          />
-          {errors.name ? (
-            <p id="name-error" className="mt-2 text-xs text-primary">
-              {errors.name}
-            </p>
-          ) : null}
-        </div>
+      <label className="block min-w-0">
+        <span className="eyebrow">Full name</span>
+        <input
+          id="name"
+          name="name"
+          type="text"
+          autoComplete="name"
+          required
+          maxLength={120}
+          disabled={disabled}
+          aria-invalid={Boolean(errors.name)}
+          aria-describedby={errors.name ? "name-error" : undefined}
+        />
+        {errors.name ? (
+          <p id="name-error" className="mt-2 text-xs text-primary">
+            {errors.name}
+          </p>
+        ) : null}
+      </label>
 
-        <div>
-          <label htmlFor="email" className="eyebrow mb-2 block sm:mb-3">
-            Email
-          </label>
-          <input
-            id="email"
-            name="email"
-            type="email"
-            autoComplete="email"
-            required
-            disabled={disabled}
-            aria-invalid={Boolean(errors.email)}
-            aria-describedby={errors.email ? "email-error" : undefined}
-            className="field text-base sm:text-sm"
-            placeholder="you@example.com"
-          />
-          {errors.email ? (
-            <p id="email-error" className="mt-2 text-xs text-primary">
-              {errors.email}
-            </p>
-          ) : null}
-        </div>
+      <label className="block min-w-0">
+        <span className="eyebrow">Email</span>
+        <input
+          id="email"
+          name="email"
+          type="email"
+          autoComplete="email"
+          required
+          maxLength={255}
+          disabled={disabled}
+          aria-invalid={Boolean(errors.email)}
+          aria-describedby={errors.email ? "email-error" : undefined}
+        />
+        {errors.email ? (
+          <p id="email-error" className="mt-2 text-xs text-primary">
+            {errors.email}
+          </p>
+        ) : null}
+      </label>
 
-        <div>
-          <label htmlFor="phone" className="eyebrow mb-2 block sm:mb-3">
-            Phone
-          </label>
-          <input
-            id="phone"
-            name="phone"
-            type="tel"
-            autoComplete="tel"
-            required
-            disabled={disabled}
-            aria-invalid={Boolean(errors.phone)}
-            aria-describedby={errors.phone ? "phone-error" : undefined}
-            className="field text-base sm:text-sm"
-            placeholder="+44 …"
-          />
-          {errors.phone ? (
-            <p id="phone-error" className="mt-2 text-xs text-primary">
-              {errors.phone}
-            </p>
-          ) : null}
-        </div>
+      <label className="block min-w-0">
+        <span className="eyebrow">Contact number</span>
+        <input
+          id="phone"
+          name="phone"
+          type="tel"
+          autoComplete="tel"
+          required
+          maxLength={40}
+          disabled={disabled}
+          aria-invalid={Boolean(errors.phone)}
+          aria-describedby={errors.phone ? "phone-error" : undefined}
+        />
+        {errors.phone ? (
+          <p id="phone-error" className="mt-2 text-xs text-primary">
+            {errors.phone}
+          </p>
+        ) : null}
+      </label>
 
-        <div>
-          <label htmlFor="sector" className="eyebrow mb-2 block sm:mb-3">
-            Sector
-          </label>
-          <select
-            id="sector"
-            name="sector"
-            required
-            disabled={disabled}
-            defaultValue=""
-            aria-invalid={Boolean(errors.sector)}
-            aria-describedby={errors.sector ? "sector-error" : undefined}
-            className="field appearance-none bg-[url('data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%2212%22 height=%228%22 viewBox=%220 0 12 8%22 fill=%22none%22%3E%3Cpath d=%22M1 1.5L6 6.5L11 1.5%22 stroke=%22%23C5A059%22 stroke-width=%221.2%22/%3E%3C/svg%3E')] bg-size-[12px_8px] bg-position-[right_0_center] bg-no-repeat pr-8 text-base sm:text-sm"
-          >
-            <option value="" disabled>
-              Select your table
+      <label className="block min-w-0">
+        <span className="eyebrow">Professional sector</span>
+        <select
+          id="sector"
+          name="sector"
+          required
+          disabled={disabled}
+          defaultValue=""
+          aria-invalid={Boolean(errors.sector)}
+          aria-describedby={errors.sector ? "sector-error" : undefined}
+        >
+          <option value="" disabled>
+            Select your Table
+          </option>
+          {SECTORS.map((sector) => (
+            <option key={sector.value} value={sector.value}>
+              {sector.label}
             </option>
-            {SECTORS.map((sector) => (
-              <option key={sector.value} value={sector.value}>
-                {sector.label}
-              </option>
-            ))}
-          </select>
-          {errors.sector ? (
-            <p id="sector-error" className="mt-2 text-xs text-primary">
-              {errors.sector}
-            </p>
-          ) : null}
-        </div>
+          ))}
+        </select>
+        {errors.sector ? (
+          <p id="sector-error" className="mt-2 text-xs text-primary">
+            {errors.sector}
+          </p>
+        ) : null}
+      </label>
 
-        <div className="md:col-span-2">
-          <label htmlFor="referredBy" className="eyebrow mb-2 block sm:mb-3">
-            Referred by
-          </label>
-          <input
-            id="referredBy"
-            name="referredBy"
-            type="text"
-            autoComplete="off"
-            required
-            disabled={disabled}
-            aria-invalid={Boolean(errors.referredBy)}
-            aria-describedby={
-              errors.referredBy ? "referredBy-error" : undefined
-            }
-            className="field text-base sm:text-sm"
-            placeholder="Name of the person who referred you"
-          />
-          {errors.referredBy ? (
-            <p id="referredBy-error" className="mt-2 text-xs text-primary">
-              {errors.referredBy}
-            </p>
-          ) : null}
-        </div>
-      </div>
+      <label className="waitlist-span-2 block min-w-0">
+        <span className="eyebrow">Who referred you?</span>
+        <input
+          id="referredBy"
+          name="referredBy"
+          type="text"
+          autoComplete="off"
+          required
+          maxLength={120}
+          disabled={disabled}
+          aria-invalid={Boolean(errors.referredBy)}
+          aria-describedby={
+            errors.referredBy ? "referredBy-error" : undefined
+          }
+        />
+        {errors.referredBy ? (
+          <p id="referredBy-error" className="mt-2 text-xs text-primary">
+            {errors.referredBy}
+          </p>
+        ) : null}
+      </label>
 
       {errors.form ? (
         <p role="alert" className="text-center text-sm text-primary">
@@ -216,18 +199,10 @@ export function WaitlistForm() {
         </p>
       ) : null}
 
-      <div className="pt-1 text-center sm:pt-2">
-        <button
-          type="submit"
-          disabled={disabled}
-          className="btn-gold w-full sm:w-auto sm:min-w-[240px]"
-        >
-          {disabled ? "Submitting…" : "Register Your Interest"}
+      <div className="waitlist-actions text-center">
+        <button type="submit" disabled={disabled} className="btn-gold">
+          {disabled ? "Submitting…" : "Join the Waiting List"}
         </button>
-        <p className="mt-5 px-2 text-xs leading-6 text-taupe sm:mt-6">
-          Registering your interest is invitation-led and involves no payment.
-          Submitting this form does not guarantee membership.
-        </p>
       </div>
     </form>
   );
