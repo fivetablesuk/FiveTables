@@ -6,7 +6,7 @@ import { SiteHeader } from "@/components/site-header";
 export const metadata: Metadata = {
   title: "Membership",
   description:
-    "A Seat Is Curated, Not Simply Purchased. — Annual membership £295 / year.",
+    "A Seat Is Curated, Not Simply Purchased. — Annual membership at Five Tables.",
 };
 
 const CRITERIA = [
@@ -102,14 +102,8 @@ export default function MembershipPage() {
 
         <section className="border-y border-white/[0.1] px-4 py-16 sm:px-6 sm:py-20 md:px-10">
           <div className="mx-auto max-w-[36rem] text-center">
-            <p className="mb-4 text-[0.62rem] tracking-[0.32em] text-primary uppercase">
+            <p className="mb-6 text-[0.62rem] tracking-[0.32em] text-primary uppercase">
               Annual Membership
-            </p>
-            <p className="mb-6 font-serif text-[clamp(2.5rem,6vw,3.5rem)] font-normal text-[#F5F0E8]">
-              £295{" "}
-              <span className="text-[1rem] tracking-[0.12em] text-primary uppercase">
-                / year
-              </span>
             </p>
             <p className="mb-10 text-[0.92rem] font-light leading-[1.75] text-[#C8C2B6]">
               Annual membership provides access to the private Five Tables

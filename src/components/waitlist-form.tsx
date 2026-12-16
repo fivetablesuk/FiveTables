@@ -16,7 +16,6 @@ export function WaitlistForm() {
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setErrors({});
-    setStatus("submitting");
 
     const form = event.currentTarget;
     const data = {
@@ -26,6 +25,21 @@ export function WaitlistForm() {
       sector: String(new FormData(form).get("sector") ?? "").trim(),
       referredBy: String(new FormData(form).get("referredBy") ?? "").trim(),
     };
+
+    const nextErrors: FieldErrors = {};
+    if (!data.name) nextErrors.name = "Full name is required.";
+    if (!data.email) nextErrors.email = "Email is required.";
+    if (!data.phone) nextErrors.phone = "Contact number is required.";
+    if (!data.sector) nextErrors.sector = "Professional sector is required.";
+    if (!data.referredBy) nextErrors.referredBy = "Referral is required.";
+
+    if (Object.keys(nextErrors).length > 0) {
+      setErrors(nextErrors);
+      setStatus("error");
+      return;
+    }
+
+    setStatus("submitting");
 
     try {
       const response = await fetch("/api/waitlist", {
@@ -80,7 +94,6 @@ export function WaitlistForm() {
   return (
     <form
       onSubmit={onSubmit}
-      noValidate
       className="waitlist-form fade-up text-left"
       aria-busy={disabled}
     >

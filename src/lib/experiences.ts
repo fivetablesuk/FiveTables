@@ -33,7 +33,7 @@ export const EXPERIENCES: Experience[] = [
   },
   {
     slug: "private-whisky-tasting",
-    monthLabel: "January 2027",
+    monthLabel: "February 2027",
     title: "Private Whisky Tasting",
     summary:
       "A guided tasting of rare and distinguished whiskies in an intimate setting.",
@@ -41,7 +41,7 @@ export const EXPERIENCES: Experience[] = [
       "An evening dedicated to craft and conversation — guided through a curated selection of whiskies, with the time and company to appreciate each pour properly.",
     image: "/images/experiences/whisky-tasting.jpg",
     heroImage: "/images/experiences/whisky-tasting.jpg",
-    details: ["January 2027", "London", "Members & invited guests"],
+    details: ["February 2027", "London", "Members & invited guests"],
   },
   {
     slug: "cigars-conversation",

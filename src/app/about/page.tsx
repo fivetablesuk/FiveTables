@@ -118,7 +118,7 @@ export default function AboutPage() {
         </section>
 
         <section className="mx-auto max-w-2xl px-6 py-16 text-center">
-          <h2 className="section-title">About our experiences</h2>
+          <h2 className="section-title">About Our Experiences</h2>
           <p className="leading-8 text-muted-foreground">
             Five Tables is run by a small group of professionals building a
             community. We don&apos;t make a profit from our events. All ticket

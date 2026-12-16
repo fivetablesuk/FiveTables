@@ -45,7 +45,7 @@ const TABLE_SECTIONS: TableSection[] = [
     hosts: [
       {
         name: "Karl Williams",
-        role: "Senior Associate Solicitor",
+        role: "Corporate lawyer",
         image: "/images/hosts/tunde-okewale.jpg",
       },
     ],
