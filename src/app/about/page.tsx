@@ -90,17 +90,17 @@ export default function AboutPage() {
         </section>
 
         <section className="mx-auto max-w-2xl px-6 py-16 text-center">
-          <p className="font-serif text-4xl leading-tight font-normal text-foreground md:text-5xl">
+          <p className="mb-8 font-serif text-xl italic leading-relaxed text-foreground sm:text-2xl">
             This is not a networking group.
           </p>
-          <div className="mt-10 space-y-6">
+          <div className="space-y-6">
             <p className="leading-8 text-muted-foreground">
               Five Tables is intentionally curated around professional excellence,
               achievement and trajectory. The collective experience, expertise,
               relationships and access of our members form the foundation of its
               value.
             </p>
-            <p className="leading-8 text-muted-foreground">
+            <p className="font-serif text-lg italic leading-8 text-foreground sm:text-xl">
               Our ambition is not to build the largest professional community. It
               is to build one of the most valuable.
             </p>
@@ -108,6 +108,11 @@ export default function AboutPage() {
               Relationships develop organically through shared experiences,
               rather than transactional networking, unsolicited business pitches
               or pressure to exchange contact information.
+            </p>
+            <p className="leading-8 text-muted-foreground">
+              Mentoring, professional exposure, education, access to
+              opportunities, community initiatives and charitable activities are
+              ambitions for our future impact, not existing programmes.
             </p>
           </div>
         </section>
