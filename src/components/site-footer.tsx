@@ -1,5 +1,3 @@
-import Link from "next/link";
-
 export function SiteFooter() {
   return (
     <footer className="border-t border-white/[0.1] bg-black">
@@ -16,12 +14,6 @@ export function SiteFooter() {
         <p className="mt-1 text-[0.58rem] tracking-[0.22em] text-[#8A847A] uppercase sm:text-[0.6rem]">
           London · By Invitation
         </p>
-        <Link
-          href="/privacy"
-          className="mt-3 text-[0.58rem] tracking-[0.18em] text-[#8A847A] uppercase transition-colors hover:text-primary focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-4 focus-visible:outline-ring"
-        >
-          Privacy
-        </Link>
       </div>
     </footer>
   );
