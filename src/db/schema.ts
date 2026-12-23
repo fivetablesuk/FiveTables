@@ -166,6 +166,7 @@ export const pastSeatingMedia = pgTable("past_seating_media", {
   caption: text("caption").notNull().default(""),
   /** Comma-separated labels for gallery filtering (e.g. dinner, lounge). */
   tags: text("tags").notNull().default(""),
+  pinned: boolean("pinned").notNull().default(false),
   sortOrder: integer("sort_order").notNull().default(0),
   createdAt: timestamp("created_at", { withTimezone: true })
     .defaultNow()

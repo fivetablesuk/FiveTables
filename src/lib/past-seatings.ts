@@ -36,7 +36,7 @@ function media(
     caption,
     tags,
     sortOrder,
-    pinned: sortOrder === 0,
+    pinned: false,
   };
 }
 

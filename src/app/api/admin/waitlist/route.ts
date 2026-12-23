@@ -20,7 +20,10 @@ export async function GET() {
   }
 
   const entries = await listWaitlistEntries();
-  return NextResponse.json({ entries });
+  return NextResponse.json(
+    { entries },
+    { headers: { "Cache-Control": "no-store" } },
+  );
 }
 
 export async function POST(request: Request) {

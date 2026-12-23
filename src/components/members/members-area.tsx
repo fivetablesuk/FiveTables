@@ -3,7 +3,13 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useMemo, useState, type FormEvent, type ReactNode } from "react";
+import {
+  useEffect,
+  useMemo,
+  useState,
+  type FormEvent,
+  type ReactNode,
+} from "react";
 import { ExperiencesPanel } from "@/components/members/experiences-panel";
 import { MembershipTiersPanel } from "@/components/members/membership-tiers-panel";
 import { PastSeatingsPanel } from "@/components/members/past-seatings-panel";
@@ -301,6 +307,7 @@ export function MembersArea({
   const [signingOut, setSigningOut] = useState(false);
   const [pending, setPending] = useState<PendingApproval[]>(initialPending);
   const [waitlist, setWaitlist] = useState<WaitlistPerson[]>(initialWaitlist);
+  const [waitlistRefreshing, setWaitlistRefreshing] = useState(false);
   const [adminMembers, setAdminMembers] =
     useState<AdminMember[]>(initialMembers);
   const [memberSearch, setMemberSearch] = useState("");
@@ -534,6 +541,38 @@ export function MembersArea({
       setMembershipRequestBusyId(null);
     }
   }
+
+  async function refreshWaitlist() {
+    if (!isAdmin) return;
+    setWaitlistRefreshing(true);
+    try {
+      const response = await fetch("/api/admin/waitlist", {
+        cache: "no-store",
+      });
+      const data = (await response.json()) as { entries?: WaitlistPerson[] };
+      if (response.ok && data.entries) {
+        setWaitlist(data.entries);
+      }
+    } catch {
+      // Keep the last successful list if a refresh fails.
+    } finally {
+      setWaitlistRefreshing(false);
+    }
+  }
+
+  useEffect(() => {
+    if (!isAdmin) return;
+    if (tab !== "Early Access" && tab !== "Overview" && tab !== "Approvals") {
+      return;
+    }
+    void refreshWaitlist();
+    const timer = window.setInterval(() => {
+      void refreshWaitlist();
+    }, 20000);
+    return () => window.clearInterval(timer);
+    // Refresh when the admin opens these views so new waitlist joins appear.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tab, isAdmin]);
 
   async function inviteFromWaitlist(id: string) {
     setInviteBusyId(id);
@@ -1168,8 +1207,51 @@ export function MembersArea({
               {renderWelcome(
                 "Admin",
                 "Approvals",
-                "Account access and membership tier requests — review before payment.",
+                "Account access and membership tier requests — review before payment. Waitlist joins appear under Early Access.",
               )}
+              <section className="member-section" style={{ marginBottom: 28 }}>
+                <p className="member-label">Latest early access</p>
+                <p className="member-sample-note" style={{ marginBottom: 14 }}>
+                  {waitlist.length} waiting-list{" "}
+                  {waitlist.length === 1 ? "request" : "requests"}. New joins
+                  show here and under Early Access.
+                </p>
+                {waitlist.length === 0 ? (
+                  <p className="member-empty">No waiting-list requests yet.</p>
+                ) : (
+                  <div className="member-discussion-list">
+                    {waitlist.slice(0, 5).map((person) => (
+                      <article
+                        key={person.id}
+                        className="member-person"
+                        style={{
+                          display: "grid",
+                          gridTemplateColumns: "minmax(0, 1fr) auto",
+                          alignItems: "center",
+                          gap: 16,
+                        }}
+                      >
+                        <div>
+                          <h2>{person.name}</h2>
+                          <p>{person.email}</p>
+                          <span className="member-label">
+                            {sectorLabel(person.sector)} ·{" "}
+                            {new Date(person.createdAt).toLocaleString("en-GB")}
+                          </span>
+                        </div>
+                      </article>
+                    ))}
+                  </div>
+                )}
+                <button
+                  type="button"
+                  className="member-chip"
+                  style={{ marginTop: 12 }}
+                  onClick={() => setTab("Early Access")}
+                >
+                  Open Early Access
+                </button>
+              </section>
               <section className="member-section" style={{ marginBottom: 28 }}>
                 <p className="member-label">Account access</p>
                 {pending.length === 0 ? (
@@ -1320,6 +1402,14 @@ export function MembersArea({
                 <div className="member-sample-note" style={{ alignSelf: "center" }}>
                   {waitlist.length} total requests
                 </div>
+                <button
+                  type="button"
+                  className="member-chip"
+                  disabled={waitlistRefreshing}
+                  onClick={() => void refreshWaitlist()}
+                >
+                  {waitlistRefreshing ? "Refreshing…" : "Refresh"}
+                </button>
               </div>
               {inviteMessage ? (
                 <p className="member-sample-note" role="status">
@@ -1351,7 +1441,7 @@ export function MembersArea({
                             ? ` · Referred by ${person.referredBy}`
                             : ""}{" "}
                           ·{" "}
-                          {new Date(person.createdAt).toLocaleDateString("en-GB")}
+                          {new Date(person.createdAt).toLocaleString("en-GB")}
                         </span>
                       </div>
                       <div style={{ display: "grid", gap: 8, justifyItems: "end" }}>

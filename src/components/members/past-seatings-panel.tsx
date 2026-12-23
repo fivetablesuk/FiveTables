@@ -243,7 +243,7 @@ export function PastSeatingsPanel({
 
   async function mediaAction(
     mediaId: string,
-    action: "pin" | "up" | "down" | "caption" | "tags",
+    action: "pin" | "unpin" | "up" | "down" | "caption" | "tags",
     extra?: { caption?: string; tags?: string },
   ) {
     if (!isAdmin || busy) return;
@@ -270,7 +270,9 @@ export function PastSeatingsPanel({
       applyEvents(data.events, selected?.id);
       if (action === "pin") {
         setPage(1);
-        setMessage("Pinned to the front of the gallery.");
+        setMessage("Pinned. Pinned items stay at the front of the gallery.");
+      } else if (action === "unpin") {
+        setMessage("Unpinned.");
       } else if (action === "up" || action === "down") {
         setMessage("Gallery order updated.");
       } else if (action === "caption") {
@@ -600,8 +602,9 @@ export function PastSeatingsPanel({
                 }}
               />
               <p className="member-sample-note">
-                Photos and videos upload to Vercel Blob. Pin an item to show it
-                first; use Move up / down for order; tag for filters.
+                Photos and videos upload to Vercel Blob. Pin as many items as
+                you like — they stay at the front. Use Up / Down to order within
+                pinned or unpinned items; tag for filters.
               </p>
               {message ? <p className="member-sample-note">{message}</p> : null}
             </div>
@@ -702,10 +705,15 @@ export function PastSeatingsPanel({
             <div className="seating-page-grid">
               {pageMedia.map((item) => {
                 const orderIndex = mediaOrderIndex(item.id);
-                const isFirst = orderIndex === 0;
-                const isLast =
+                const previous = selected?.media[orderIndex - 1];
+                const following = selected?.media[orderIndex + 1];
+                const canMoveUp =
+                  orderIndex > 0 &&
+                  Boolean(previous?.pinned) === Boolean(item.pinned);
+                const canMoveDown =
                   selected !== null &&
-                  orderIndex === selected.media.length - 1;
+                  orderIndex < selected.media.length - 1 &&
+                  Boolean(following?.pinned) === Boolean(item.pinned);
                 return (
                   <div
                     key={item.id}
@@ -715,7 +723,7 @@ export function PastSeatingsPanel({
                         : "seating-media"
                     }
                   >
-                    {isFirst ? (
+                    {item.pinned ? (
                       <span className="seating-media-pin-badge">Pinned</span>
                     ) : null}
                     <button
@@ -761,21 +769,23 @@ export function PastSeatingsPanel({
                       <div className="seating-media-actions">
                         <button
                           type="button"
-                          disabled={busy || isFirst}
-                          onClick={() => mediaAction(item.id, "pin")}
+                          disabled={busy}
+                          onClick={() =>
+                            mediaAction(item.id, item.pinned ? "unpin" : "pin")
+                          }
                         >
-                          Pin first
+                          {item.pinned ? "Unpin" : "Pin"}
                         </button>
                         <button
                           type="button"
-                          disabled={busy || isFirst}
+                          disabled={busy || !canMoveUp}
                           onClick={() => mediaAction(item.id, "up")}
                         >
                           Up
                         </button>
                         <button
                           type="button"
-                          disabled={busy || isLast}
+                          disabled={busy || !canMoveDown}
                           onClick={() => mediaAction(item.id, "down")}
                         >
                           Down

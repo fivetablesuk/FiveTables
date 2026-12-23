@@ -20,19 +20,23 @@ export async function listPastSeatingsWithMedia(options?: {
   const media = await db
     .select()
     .from(pastSeatingMedia)
-    .orderBy(asc(pastSeatingMedia.sortOrder), asc(pastSeatingMedia.createdAt));
+    .orderBy(
+      desc(pastSeatingMedia.pinned),
+      asc(pastSeatingMedia.sortOrder),
+      asc(pastSeatingMedia.createdAt),
+    );
 
   return events.map((event) => {
     const items = media
       .filter((item) => item.seatingId === event.id)
-      .map((item, index) => ({
+      .map((item) => ({
         id: item.id,
         type: (item.type === "video" ? "video" : "photo") as "photo" | "video",
         src: item.url,
         caption: item.caption || "Gallery item",
         tags: parseMediaTags(item.tags),
         sortOrder: item.sortOrder,
-        pinned: index === 0,
+        pinned: Boolean(item.pinned),
       }));
 
     return {
@@ -67,7 +71,22 @@ export async function listSeatingMediaOrdered(seatingId: string) {
     .select()
     .from(pastSeatingMedia)
     .where(eq(pastSeatingMedia.seatingId, seatingId))
-    .orderBy(asc(pastSeatingMedia.sortOrder), asc(pastSeatingMedia.createdAt));
+    .orderBy(
+      desc(pastSeatingMedia.pinned),
+      asc(pastSeatingMedia.sortOrder),
+      asc(pastSeatingMedia.createdAt),
+    );
+}
+
+/** Keep pinned items first, then rewrite 0..n sortOrder. */
+export async function normalizeSeatingGallery(seatingId: string) {
+  const rows = await listSeatingMediaOrdered(seatingId);
+  const pinned = rows.filter((row) => row.pinned);
+  const rest = rows.filter((row) => !row.pinned);
+  await rewriteSeatingMediaOrder(
+    seatingId,
+    [...pinned, ...rest].map((row) => row.id),
+  );
 }
 
 export async function nextMediaSortOrder(seatingId: string) {

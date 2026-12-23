@@ -11,6 +11,7 @@ import {
   listPastSeatingsWithMedia,
   listSeatingMediaOrdered,
   nextMediaSortOrder,
+  normalizeSeatingGallery,
   rewriteSeatingMediaOrder,
 } from "@/lib/past-seatings-queries";
 
@@ -162,7 +163,7 @@ export async function PATCH(request: Request) {
     venue?: string;
     status?: string;
     mediaId?: string;
-    mediaAction?: "pin" | "up" | "down" | "caption" | "tags";
+    mediaAction?: "pin" | "unpin" | "up" | "down" | "caption" | "tags";
     caption?: string;
     tags?: string | string[];
   };
@@ -206,6 +207,16 @@ export async function PATCH(request: Request) {
       return NextResponse.json({ ok: true, events });
     }
 
+    if (body.mediaAction === "pin" || body.mediaAction === "unpin") {
+      await db
+        .update(pastSeatingMedia)
+        .set({ pinned: body.mediaAction === "pin" })
+        .where(eq(pastSeatingMedia.id, mediaId));
+      await normalizeSeatingGallery(item.seatingId);
+      const events = await listPastSeatingsWithMedia({ includeDrafts: true });
+      return NextResponse.json({ ok: true, events });
+    }
+
     const ordered = await listSeatingMediaOrdered(item.seatingId);
     const ids = ordered.map((row) => row.id);
     const index = ids.indexOf(mediaId);
@@ -214,16 +225,21 @@ export async function PATCH(request: Request) {
     }
 
     const next = [...ids];
-    if (body.mediaAction === "pin") {
-      next.splice(index, 1);
-      next.unshift(mediaId);
-    } else if (body.mediaAction === "up" && index > 0) {
-      [next[index - 1], next[index]] = [next[index]!, next[index - 1]!];
+    const current = ordered[index]!;
+    if (body.mediaAction === "up" && index > 0) {
+      const previous = ordered[index - 1]!;
+      if (Boolean(previous.pinned) === Boolean(current.pinned)) {
+        [next[index - 1], next[index]] = [next[index]!, next[index - 1]!];
+      }
     } else if (body.mediaAction === "down" && index < next.length - 1) {
-      [next[index], next[index + 1]] = [next[index + 1]!, next[index]!];
+      const following = ordered[index + 1]!;
+      if (Boolean(following.pinned) === Boolean(current.pinned)) {
+        [next[index], next[index + 1]] = [next[index + 1]!, next[index]!];
+      }
     }
 
     await rewriteSeatingMediaOrder(item.seatingId, next);
+    await normalizeSeatingGallery(item.seatingId);
     const events = await listPastSeatingsWithMedia({ includeDrafts: true });
     return NextResponse.json({ ok: true, events });
   }
@@ -309,11 +325,7 @@ export async function DELETE(request: Request) {
       // DB delete still proceeds if blob cleanup fails
     }
     await db.delete(pastSeatingMedia).where(eq(pastSeatingMedia.id, mediaId));
-    const remaining = await listSeatingMediaOrdered(item.seatingId);
-    await rewriteSeatingMediaOrder(
-      item.seatingId,
-      remaining.map((row) => row.id),
-    );
+    await normalizeSeatingGallery(item.seatingId);
   } else if (seatingId) {
     const seating = await getPastSeatingById(seatingId);
     if (!seating) {
