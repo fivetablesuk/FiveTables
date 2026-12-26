@@ -1,5 +1,6 @@
 import { Resend } from "resend";
 import { getAppUrl } from "@/lib/app-url";
+import { assertResendSent } from "@/lib/resend-result";
 import {
   memberApprovedHtml,
   memberApprovedText,
@@ -35,7 +36,7 @@ export async function sendMemberSignupEmails(payload: {
   const resend = getResend();
   const from = getFromAddress();
 
-  await Promise.all([
+  const [pendingResult, adminResult] = await Promise.all([
     resend.emails.send({
       from,
       to: payload.email,
@@ -52,6 +53,8 @@ export async function sendMemberSignupEmails(payload: {
       html: memberSignupAdminHtml(payload),
     }),
   ]);
+  assertResendSent(pendingResult, "Member pending email");
+  assertResendSent(adminResult, "Member signup admin email");
 }
 
 export async function sendMemberApprovedEmail(payload: {
@@ -61,13 +64,14 @@ export async function sendMemberApprovedEmail(payload: {
   const resend = getResend();
   const loginUrl = `${getAppUrl()}/login`;
 
-  await resend.emails.send({
+  const result = await resend.emails.send({
     from: getFromAddress(),
     to: payload.email,
     subject: "Welcome to the Five Tables Members’ Area",
     text: memberApprovedText(payload.name, loginUrl),
     html: memberApprovedHtml(payload.name, loginUrl),
   });
+  assertResendSent(result, "Member approved email");
 }
 
 export async function sendPasswordResetEmail(payload: {
@@ -78,13 +82,14 @@ export async function sendPasswordResetEmail(payload: {
   const resend = getResend();
   const resetUrl = `${getAppUrl()}/reset-password?token=${encodeURIComponent(payload.token)}`;
 
-  await resend.emails.send({
+  const result = await resend.emails.send({
     from: getFromAddress(),
     to: payload.email,
     subject: "Reset your Five Tables password",
     text: passwordResetText(payload.name, resetUrl),
     html: passwordResetHtml(payload.name, resetUrl),
   });
+  assertResendSent(result, "Password reset email");
 }
 
 export async function sendMemberInviteEmail(payload: {
@@ -96,11 +101,12 @@ export async function sendMemberInviteEmail(payload: {
   const resend = getResend();
   const setPasswordUrl = `${getAppUrl()}/reset-password?token=${encodeURIComponent(payload.token)}`;
 
-  await resend.emails.send({
+  const result = await resend.emails.send({
     from: getFromAddress(),
     to: payload.email,
     subject: "You are invited to Five Tables",
     text: memberInviteText(payload.name, payload.tableName, setPasswordUrl),
     html: memberInviteHtml(payload.name, payload.tableName, setPasswordUrl),
   });
+  assertResendSent(result, "Member invite email");
 }

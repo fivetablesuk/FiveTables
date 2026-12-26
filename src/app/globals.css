@@ -1561,8 +1561,9 @@
   font-size: 12px;
 }
 .seating-page-grid {
-  columns: 3;
-  column-gap: 14px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
   min-height: 300px;
 }
 .seating-admin-actions {
@@ -1571,10 +1572,9 @@
   gap: 10px;
 }
 .seating-page-grid .seating-media {
-  break-inside: avoid;
   aspect-ratio: auto;
   border: 1px solid var(--border);
-  margin: 0 0 14px;
+  margin: 0;
   width: 100%;
   position: relative;
   overflow: hidden;
@@ -1591,6 +1591,7 @@
   cursor: pointer;
   color: inherit;
   text-align: left;
+  position: relative;
 }
 .seating-media-delete {
   position: absolute;
@@ -1626,6 +1627,8 @@
   padding: 10px;
   border-top: 1px solid var(--border);
   background: rgba(0, 0, 0, 0.35);
+  position: relative;
+  z-index: 3;
 }
 .seating-media-actions button {
   border: 1px solid var(--border);
@@ -1692,6 +1695,7 @@
   font-size: 12px;
   font-weight: 300;
   text-align: left;
+  pointer-events: none;
 }
 .seating-play {
   position: absolute;
@@ -1699,6 +1703,7 @@
   display: grid;
   place-items: center;
   color: var(--foreground);
+  pointer-events: none;
 }
 .seating-play svg {
   width: 42px;
@@ -1856,12 +1861,12 @@
     grid-template-columns: 1fr;
   }
   .seating-page-grid {
-    columns: 2;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 @media (width <= 639px) {
   .seating-page-grid {
-    columns: 1;
+    grid-template-columns: 1fr;
   }
   .seating-album-heading {
     flex-direction: column;

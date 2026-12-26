@@ -130,10 +130,19 @@ async function main() {
   const pinnedCount = ev?.media.filter((m) => m.pinned).length ?? 0;
   assert(
     "pin multiple items",
-    pinnedCount === 2 &&
-      ev?.media[0]?.pinned === true &&
-      ev?.media[1]?.pinned === true,
+    pinnedCount === 2 && ev?.media[0]?.id === second.id,
     `${pinnedCount} pinned`,
+  );
+
+  const unpinFirst = await api(cookie, "PATCH", "/api/members/past-seatings", {
+    mediaId: first.id,
+    mediaAction: "unpin",
+  });
+  ev = ((unpinFirst.data.events as Event[]) || []).find((e) => e.id === seating!.id);
+  assert(
+    "unpin keeps the other pin",
+    ev?.media.find((m) => m.id === first.id)?.pinned === false &&
+      ev?.media.find((m) => m.id === second.id)?.pinned === true,
   );
 
   const tags = await api(cookie, "PATCH", "/api/members/past-seatings", {
@@ -164,7 +173,10 @@ async function main() {
     mediaAction: "down",
   });
   ev = ((down.data.events as Event[]) || []).find((e) => e.id === seating!.id);
-  assert("move down", ev?.media[1]?.id === second.id);
+  assert(
+    "move pinned item down past unpinned",
+    ev?.media[1]?.id === second.id && ev?.media[1]?.pinned === true,
+  );
 
   const up = await api(cookie, "PATCH", "/api/members/past-seatings", {
     mediaId: second.id,

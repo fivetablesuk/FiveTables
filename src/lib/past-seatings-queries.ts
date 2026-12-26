@@ -20,11 +20,7 @@ export async function listPastSeatingsWithMedia(options?: {
   const media = await db
     .select()
     .from(pastSeatingMedia)
-    .orderBy(
-      desc(pastSeatingMedia.pinned),
-      asc(pastSeatingMedia.sortOrder),
-      asc(pastSeatingMedia.createdAt),
-    );
+    .orderBy(asc(pastSeatingMedia.sortOrder), asc(pastSeatingMedia.createdAt));
 
   return events.map((event) => {
     const items = media
@@ -54,12 +50,14 @@ export async function listPastSeatingsWithMedia(options?: {
 
 /** Rewrite 0..n sortOrder for a seating's gallery (first = shown first). */
 export async function rewriteSeatingMediaOrder(seatingId: string, orderedIds: string[]) {
-  for (let index = 0; index < orderedIds.length; index += 1) {
-    await db
-      .update(pastSeatingMedia)
-      .set({ sortOrder: index })
-      .where(eq(pastSeatingMedia.id, orderedIds[index]!));
-  }
+  await Promise.all(
+    orderedIds.map((id, index) =>
+      db
+        .update(pastSeatingMedia)
+        .set({ sortOrder: index })
+        .where(eq(pastSeatingMedia.id, id)),
+    ),
+  );
   await db
     .update(pastSeatings)
     .set({ updatedAt: new Date() })
@@ -71,22 +69,24 @@ export async function listSeatingMediaOrdered(seatingId: string) {
     .select()
     .from(pastSeatingMedia)
     .where(eq(pastSeatingMedia.seatingId, seatingId))
-    .orderBy(
-      desc(pastSeatingMedia.pinned),
-      asc(pastSeatingMedia.sortOrder),
-      asc(pastSeatingMedia.createdAt),
-    );
+    .orderBy(asc(pastSeatingMedia.sortOrder), asc(pastSeatingMedia.createdAt));
 }
 
-/** Keep pinned items first, then rewrite 0..n sortOrder. */
+/** Rewrite 0..n sortOrder from the current gallery sequence. */
 export async function normalizeSeatingGallery(seatingId: string) {
   const rows = await listSeatingMediaOrdered(seatingId);
-  const pinned = rows.filter((row) => row.pinned);
-  const rest = rows.filter((row) => !row.pinned);
   await rewriteSeatingMediaOrder(
     seatingId,
-    [...pinned, ...rest].map((row) => row.id),
+    rows.map((row) => row.id),
   );
+}
+
+/** Pin helper: keep the featured flag and place the item first. */
+export async function moveSeatingMediaToFront(seatingId: string, mediaId: string) {
+  const rows = await listSeatingMediaOrdered(seatingId);
+  const ids = rows.map((row) => row.id).filter((id) => id !== mediaId);
+  if (!rows.some((row) => row.id === mediaId)) return;
+  await rewriteSeatingMediaOrder(seatingId, [mediaId, ...ids]);
 }
 
 export async function nextMediaSortOrder(seatingId: string) {

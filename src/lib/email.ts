@@ -5,6 +5,7 @@ import {
   applicantConfirmationHtml,
   applicantConfirmationText,
 } from "@/lib/email-templates";
+import { assertResendSent } from "@/lib/resend-result";
 import { SECTORS } from "@/lib/sectors";
 
 export type WaitlistEmailPayload = {
@@ -50,6 +51,7 @@ export async function sendWaitlistEmails(payload: WaitlistEmailPayload) {
     text: adminNotificationText(withSector),
     html: adminNotificationHtml(withSector),
   });
+  assertResendSent(adminResult, "Waitlist admin email");
 
   const applicantResult = await resend.emails.send({
     from,
@@ -58,6 +60,7 @@ export async function sendWaitlistEmails(payload: WaitlistEmailPayload) {
     text: applicantConfirmationText(payload.name),
     html: applicantConfirmationHtml(payload.name),
   });
+  assertResendSent(applicantResult, "Waitlist confirmation email");
 
   return { adminResult, applicantResult };
 }

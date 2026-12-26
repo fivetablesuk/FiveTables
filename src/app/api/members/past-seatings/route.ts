@@ -10,6 +10,7 @@ import {
   getPastSeatingMediaById,
   listPastSeatingsWithMedia,
   listSeatingMediaOrdered,
+  moveSeatingMediaToFront,
   nextMediaSortOrder,
   normalizeSeatingGallery,
   rewriteSeatingMediaOrder,
@@ -28,7 +29,10 @@ export async function GET() {
   const events = await listPastSeatingsWithMedia({
     includeDrafts: session.role === "admin",
   });
-  return NextResponse.json({ events });
+  return NextResponse.json(
+    { events },
+    { headers: { "Cache-Control": "no-store" } },
+  );
 }
 
 export async function POST(request: Request) {
@@ -212,7 +216,11 @@ export async function PATCH(request: Request) {
         .update(pastSeatingMedia)
         .set({ pinned: body.mediaAction === "pin" })
         .where(eq(pastSeatingMedia.id, mediaId));
-      await normalizeSeatingGallery(item.seatingId);
+      if (body.mediaAction === "pin") {
+        await moveSeatingMediaToFront(item.seatingId, mediaId);
+      } else {
+        await normalizeSeatingGallery(item.seatingId);
+      }
       const events = await listPastSeatingsWithMedia({ includeDrafts: true });
       return NextResponse.json({ ok: true, events });
     }
@@ -225,21 +233,13 @@ export async function PATCH(request: Request) {
     }
 
     const next = [...ids];
-    const current = ordered[index]!;
     if (body.mediaAction === "up" && index > 0) {
-      const previous = ordered[index - 1]!;
-      if (Boolean(previous.pinned) === Boolean(current.pinned)) {
-        [next[index - 1], next[index]] = [next[index]!, next[index - 1]!];
-      }
+      [next[index - 1], next[index]] = [next[index]!, next[index - 1]!];
     } else if (body.mediaAction === "down" && index < next.length - 1) {
-      const following = ordered[index + 1]!;
-      if (Boolean(following.pinned) === Boolean(current.pinned)) {
-        [next[index], next[index + 1]] = [next[index + 1]!, next[index]!];
-      }
+      [next[index], next[index + 1]] = [next[index + 1]!, next[index]!];
     }
 
     await rewriteSeatingMediaOrder(item.seatingId, next);
-    await normalizeSeatingGallery(item.seatingId);
     const events = await listPastSeatingsWithMedia({ includeDrafts: true });
     return NextResponse.json({ ok: true, events });
   }
