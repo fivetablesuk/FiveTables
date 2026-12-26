@@ -57,6 +57,13 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Member not found." }, { status: 404 });
   }
 
+  if (target.role === "admin") {
+    return NextResponse.json(
+      { error: "Admin accounts cannot be changed this way." },
+      { status: 400 },
+    );
+  }
+
   if (body.action === "approve") {
     await db
       .update(members)

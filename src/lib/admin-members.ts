@@ -19,6 +19,7 @@ export async function listAllMembers() {
       approvedAt: members.approvedAt,
     })
     .from(members)
+    .where(ne(members.role, "admin"))
     .orderBy(desc(members.createdAt));
 }
 

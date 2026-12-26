@@ -634,6 +634,7 @@ export function MembersArea({
               createdAt: member.createdAt,
             })),
         );
+        router.refresh();
       }
     } finally {
       setMemberBusyId(null);
@@ -1484,7 +1485,7 @@ export function MembersArea({
               {renderWelcome(
                 "Admin",
                 "Members",
-                "Every account in the system — approve, suspend, or change roles.",
+                "Member accounts — approve, suspend, or change roles. Admin accounts stay hidden.",
               )}
               <div className="member-directory-filters">
                 <div className="member-search">

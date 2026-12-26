@@ -1,4 +1,4 @@
-import { desc, eq } from "drizzle-orm";
+import { and, desc, eq, ne } from "drizzle-orm";
 import { db } from "@/db";
 import { discussions, members, savedExperiences } from "@/db/schema";
 
@@ -14,7 +14,7 @@ export async function listApprovedDirectory() {
       sector: members.sector,
     })
     .from(members)
-    .where(eq(members.status, "approved"))
+    .where(and(eq(members.status, "approved"), ne(members.role, "admin")))
     .orderBy(members.name);
 
   return rows.map((row) => {
