@@ -13,7 +13,7 @@ export const metadata: Metadata = {
 const PILLARS = [
   {
     label: "Value",
-    title: "The Calibre of Our Community.",
+    title: "The Calibre of Our Members Club.",
     body: "Bringing together accomplished professionals, senior leaders, founders and entrepreneurs across five sectors, creating value through the quality of relationships, shared expertise and access.",
   },
   {

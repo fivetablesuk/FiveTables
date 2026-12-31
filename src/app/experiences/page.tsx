@@ -81,13 +81,13 @@ export default function ExperiencesPage() {
             <h2 className="page-title">
               More Than Events.
               <br />
-              A Remarkable Community.
+              A Remarkable Members Club.
             </h2>
             <p className="hero-description">
-              Discover a private community built around exceptional people,
+              Discover a private members club built around exceptional people,
               meaningful connections and unforgettable experiences.
             </p>
-            <Link href="/apply" className="btn-outline-gold">
+            <Link href="/#early-access" className="btn-outline-gold">
               Register Your Interest
             </Link>
           </div>

@@ -1,9 +1,19 @@
 import { desc } from "drizzle-orm";
 import { db } from "@/db";
-import { members, waitlistEntries } from "@/db/schema";
+import { cohortApplications, members, waitlistEntries } from "@/db/schema";
+
+function formatExperiences(value: string | null) {
+  if (!value) return null;
+  try {
+    const parsed = JSON.parse(value) as unknown;
+    return Array.isArray(parsed) ? parsed.join(", ") : value;
+  } catch {
+    return value;
+  }
+}
 
 export async function listWaitlistEntries() {
-  const [entries, accounts] = await Promise.all([
+  const [entries, accounts, applications] = await Promise.all([
     db
       .select({
         id: waitlistEntries.id,
@@ -23,14 +33,19 @@ export async function listWaitlistEntries() {
         status: members.status,
       })
       .from(members),
+    db.select().from(cohortApplications),
   ]);
 
   const byEmail = new Map(
     accounts.map((account) => [account.email.toLowerCase(), account]),
   );
+  const byWaitlist = new Map(
+    applications.map((application) => [application.waitlistId, application]),
+  );
 
   return entries.map((entry) => {
     const account = byEmail.get(entry.email.toLowerCase());
+    const application = byWaitlist.get(entry.id);
     return {
       id: entry.id,
       name: entry.name,
@@ -43,6 +58,36 @@ export async function listWaitlistEntries() {
       accountStatus: account
         ? (account.status as "approved" | "pending" | "suspended")
         : ("none" as const),
+      applicationStatus: (application?.status ?? "none") as
+        | "none"
+        | "invited"
+        | "submitted"
+        | "approved"
+        | "declined",
+      application: application
+        ? {
+            profession: application.profession,
+            organisation: application.organisation,
+            city: application.city,
+            linkedin: application.linkedin,
+            achievement: application.achievement,
+            trajectory: application.trajectory,
+            contribution: application.contribution,
+            characterStatement: application.characterStatement,
+            callAvailability: application.callAvailability,
+            nearLondon: application.nearLondon,
+            jobTitle: application.jobTitle,
+            professionalLevel: application.professionalLevel,
+            professionalLevelOther: application.professionalLevelOther,
+            professionalExperience: application.professionalExperience,
+            hearAbout: application.hearAbout,
+            referredBy: application.referredBy,
+            referrerRelationship: application.referrerRelationship,
+            experiences: formatExperiences(application.experiences),
+            socialSetting: application.socialSetting,
+            submittedAt: application.submittedAt,
+          }
+        : null,
     };
   });
 }

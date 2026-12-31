@@ -23,7 +23,7 @@ export const metadata: Metadata = {
     template: "%s | Five Tables",
   },
   description:
-    "Five Tables — an invitation-led private community for Black professionals in London. Five Sectors. One Community.",
+    "Five Tables — an invitation-led private members club for Black professionals in London. Five Sectors. One Members Club.",
   metadataBase: new URL(
     process.env.NEXT_PUBLIC_APP_URL ?? "https://fivetables.co.uk",
   ),

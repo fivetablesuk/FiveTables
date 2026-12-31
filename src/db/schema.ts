@@ -173,6 +173,55 @@ export const pastSeatingMedia = pgTable("past_seating_media", {
     .notNull(),
 });
 
+export const cohortApplications = pgTable(
+  "cohort_applications",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    waitlistId: uuid("waitlist_id")
+      .notNull()
+      .references(() => waitlistEntries.id, { onDelete: "cascade" }),
+    email: text("email").notNull(),
+    tokenHash: text("token_hash").notNull(),
+    tokenExpiresAt: timestamp("token_expires_at", { withTimezone: true }).notNull(),
+    status: text("status").notNull().default("invited"),
+    name: text("name").notNull(),
+    phone: text("phone").notNull().default(""),
+    sector: text("sector").notNull().default(""),
+    referredBy: text("referred_by"),
+    profession: text("profession"),
+    organisation: text("organisation"),
+    city: text("city"),
+    linkedin: text("linkedin"),
+    achievement: text("achievement"),
+    trajectory: text("trajectory"),
+    contribution: text("contribution"),
+    characterStatement: text("character_statement"),
+    callAvailability: text("call_availability"),
+    nearLondon: boolean("near_london"),
+    jobTitle: text("job_title"),
+    professionalLevel: text("professional_level"),
+    professionalLevelOther: text("professional_level_other"),
+    professionalExperience: text("professional_experience"),
+    hearAbout: text("hear_about"),
+    referrerRelationship: text("referrer_relationship"),
+    experiences: text("experiences"),
+    socialSetting: text("social_setting"),
+    consentAccepted: boolean("consent_accepted"),
+    invitedAt: timestamp("invited_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+    submittedAt: timestamp("submitted_at", { withTimezone: true }),
+    reviewedAt: timestamp("reviewed_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [
+    uniqueIndex("cohort_applications_waitlist_idx").on(table.waitlistId),
+    uniqueIndex("cohort_applications_token_idx").on(table.tokenHash),
+  ],
+);
+
 export const passwordResetTokens = pgTable(
   "password_reset_tokens",
   {
@@ -196,3 +245,4 @@ export type Member = typeof members.$inferSelect;
 export type NewMember = typeof members.$inferInsert;
 export type Discussion = typeof discussions.$inferSelect;
 export type SavedExperience = typeof savedExperiences.$inferSelect;
+export type CohortApplication = typeof cohortApplications.$inferSelect;

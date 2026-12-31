@@ -98,7 +98,7 @@ export function ProfilePanel({
         <div>
           <p className="member-label">Your details</p>
           <h1>Profile</h1>
-          <p>Keep your community profile accurate and up to date.</p>
+          <p>Keep your members club profile accurate and up to date.</p>
         </div>
       </div>
 

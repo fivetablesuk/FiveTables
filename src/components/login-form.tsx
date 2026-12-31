@@ -1,11 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 
 export function LoginForm() {
-  const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -29,8 +27,7 @@ export function LoginForm() {
         return;
       }
 
-      router.replace("/members");
-      router.refresh();
+      window.location.assign("/members");
     } catch {
       setError("Unable to sign in. Please try again.");
     } finally {
@@ -106,7 +103,7 @@ export function LoginForm() {
         </Link>
         {" · "}
         <Link
-          href="/apply"
+          href="/#early-access"
           className="text-primary underline-offset-4 transition-colors hover:text-foreground hover:underline"
         >
           Register your interest

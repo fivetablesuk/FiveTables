@@ -197,6 +197,72 @@ export function memberInviteText(
   ].join("\n");
 }
 
+export function applicationInviteHtml(name: string, applyUrl: string) {
+  return emailShell({
+    preheader: "Please complete your Five Tables application form.",
+    eyebrow: "Cohort application",
+    title: "Your application form is ready",
+    bodyHtml: `
+      <p style="margin:0 0 16px 0;color:${IVORY};">Dear ${escapeHtml(name)},</p>
+      <p style="margin:0 0 16px 0;">
+        Thank you for joining the Five Tables waiting list. Please complete the
+        full application form. After that we will arrange a vetting call before
+        assigning you as a Cohort Member.
+      </p>
+      <p style="margin:24px 0;">
+        <a href="${escapeHtml(applyUrl)}" style="display:inline-block;padding:12px 22px;border:1px solid ${GOLD};color:${GOLD};text-decoration:none;letter-spacing:0.18em;text-transform:uppercase;font-size:11px;">
+          Complete application
+        </a>
+      </p>
+      <p style="margin:0;font-size:12px;">This link remains valid for fourteen days.</p>
+    `,
+  });
+}
+
+export function applicationInviteText(name: string, applyUrl: string) {
+  return [
+    `Dear ${name},`,
+    "",
+    "Thank you for joining the Five Tables waiting list.",
+    "Please complete the full application form. After that we will arrange a vetting call before assigning you as a Cohort Member.",
+    "",
+    applyUrl,
+    "",
+    "This link remains valid for fourteen days.",
+    "",
+    "Five Tables",
+  ].join("\n");
+}
+
+export function applicationReceivedAdminHtml(payload: {
+  name: string;
+  email: string;
+}) {
+  return emailShell({
+    preheader: `Application received from ${payload.name}`,
+    eyebrow: "Cohort application",
+    title: "Application received",
+    bodyHtml: `
+      <p style="margin:0 0 16px 0;">
+        ${escapeHtml(payload.name)} (${escapeHtml(payload.email)}) has submitted a
+        full application. Arrange the vetting call, then admit them as a Cohort Member.
+      </p>
+    `,
+  });
+}
+
+export function applicationReceivedAdminText(payload: {
+  name: string;
+  email: string;
+}) {
+  return [
+    `${payload.name} (${payload.email}) has submitted a full application.`,
+    "Arrange the vetting call, then admit them as a Cohort Member.",
+    "",
+    "Five Tables",
+  ].join("\n");
+}
+
 export function passwordResetHtml(name: string, resetUrl: string) {
   return emailShell({
     preheader: "Use this link to reset your Five Tables password.",

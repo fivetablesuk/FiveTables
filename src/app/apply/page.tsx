@@ -1,34 +1,70 @@
 import type { Metadata } from "next";
-import { SiteFooter } from "@/components/site-footer";
+import Link from "next/link";
+import { Suspense } from "react";
+import { ApplicationForm } from "@/components/application-form";
 import { SiteHeader } from "@/components/site-header";
-import { WaitlistForm } from "@/components/waitlist-form";
 
 export const metadata: Metadata = {
-  title: "Register Your Interest",
+  title: "Apply",
   description:
-    "Register your interest in Five Tables — membership is being prepared.",
+    "Apply to Five Tables and share your professional background, experience and interests.",
 };
 
-export default function ApplyPage() {
+async function ApplyBody({
+  searchParams,
+}: {
+  searchParams: Promise<{ token?: string }>;
+}) {
+  const { token } = await searchParams;
+
   return (
-    <div className="flex min-h-full flex-1 flex-col bg-background text-foreground">
-      <SiteHeader />
-
-      <main className="px-6 pb-24 pt-[8.5rem] sm:pb-28 sm:pt-40">
-        <div className="page-hero-content mx-auto text-center">
-          <p className="eyebrow">Register Your Interest</p>
-          <h1 className="page-title" style={{ fontSize: "clamp(2.1rem, 5vw, 3.25rem)" }}>
-            Register Your Interest
-          </h1>
-          <p className="hero-description !mb-10 sm:!mb-12">
-            Membership is being prepared. Register your interest below — this does
-            not involve payment and does not guarantee a place.
+    <>
+      <section className="application-intro join-intro">
+        <p className="eyebrow">Inaugural Cohort Intake · London · By Invitation</p>
+        <h1>The Five Tables Application</h1>
+        <div className="application-rule" />
+        <p className="join-lede">
+          {token
+            ? "An intimate members club for established professionals across five sectors."
+            : "Applications are by invitation."}
+        </p>
+        {!token ? (
+          <p className="join-lede">
+            <Link href="/#early-access" className="btn-gold">
+              Join the Waiting List
+            </Link>
           </p>
-          <WaitlistForm />
-        </div>
-      </main>
+        ) : null}
+      </section>
+      {token ? <ApplicationForm token={token} /> : null}
+    </>
+  );
+}
 
-      <SiteFooter />
-    </div>
+export default function ApplyPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ token?: string }>;
+}) {
+  return (
+    <main className="apply-page">
+      <SiteHeader />
+      <Suspense
+        fallback={
+          <section className="application-intro join-intro">
+            <p className="join-lede">Opening your application…</p>
+          </section>
+        }
+      >
+        <ApplyBody searchParams={searchParams} />
+      </Suspense>
+      <footer className="application-footer">
+        <p className="site-wordmark">Five Tables</p>
+        <p className="application-footer-tagline">Five Sectors. One Members Club.</p>
+        <div className="application-rule" />
+        <p className="eyebrow">Value · Representation · Impact</p>
+        <p className="application-location">London · By Invitation</p>
+      </footer>
+    </main>
   );
 }

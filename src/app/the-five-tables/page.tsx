@@ -6,7 +6,7 @@ import { SiteHeader } from "@/components/site-header";
 export const metadata: Metadata = {
   title: "The Five Tables",
   description:
-    "Five Sectors. One Community. — every member has a professional home within Five Tables.",
+    "Five Sectors. One Members Club. — every member has a professional home within Five Tables.",
 };
 
 const TABLES = [
@@ -53,7 +53,7 @@ export default function TheFiveTablesPage() {
               The Five Tables
             </p>
             <h1 className="mb-7 font-serif text-[clamp(2.35rem,6vw,3.6rem)] font-normal leading-[1.12] text-[#F5F0E8]">
-              Five Sectors. One Community.
+              Five Sectors. One Members Club.
             </h1>
             <div
               className="mx-auto mb-7 h-px w-16 bg-gradient-to-r from-transparent via-primary to-transparent"
@@ -61,7 +61,7 @@ export default function TheFiveTablesPage() {
             />
             <p className="mx-auto max-w-[34rem] text-[0.95rem] font-light leading-[1.75] text-[#C8C2B6]">
               Every member has a professional home within Five Tables and access
-              to a wider cross-sector community.
+              to a wider cross-sector members club.
             </p>
           </div>
         </section>
@@ -110,7 +110,7 @@ export default function TheFiveTablesPage() {
             </p>
             <p className="mx-auto mb-10 text-[0.65rem] font-normal tracking-[0.28em] text-[#F5F0E8] uppercase">
               Your Table is your professional home. Five Tables is your wider
-              community.
+              members club.
             </p>
             <Link
               href="/founding-table-hosts"
@@ -123,7 +123,7 @@ export default function TheFiveTablesPage() {
 
         <section className="px-6 py-20 text-center sm:py-24">
           <Link
-            href="/apply"
+            href="/#early-access"
             className="inline-flex min-w-[260px] items-center justify-center bg-primary px-8 py-3.5 text-[0.68rem] font-normal tracking-[0.28em] text-primary-foreground uppercase transition-colors hover:bg-transparent hover:text-primary hover:outline hover:outline-1 hover:outline-primary focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-4 focus-visible:outline-ring"
           >
             Register Your Interest

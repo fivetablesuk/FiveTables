@@ -19,11 +19,13 @@ export const MEMBERSHIP_TIERS: MembershipTier[] = [
     term: "Complimentary",
     price: "Complimentary",
     summary:
-      "Join our community for 12 months, with 4 events of your choice included.",
-    billingNote: "Upgrade to Table membership whenever you're ready.",
+      "Complimentary membership for 12 months, with access to Five Tables events. Events are paid for individually.",
+    billingNote:
+      "Join after a full application and vetting call. Upgrade to Table membership whenever you're ready.",
     features: [
+      "Full application form and vetting call",
       "Seat at your sector Table",
-      "Five Tables social experiences",
+      "Access to Five Tables events",
       "The Exchange directory",
       "Table discussions",
     ],

@@ -89,7 +89,7 @@ export function applicantConfirmationHtml(
       <p style="margin:0 0 16px 0;color:${IVORY};">Dear ${escapeHtml(name)},</p>
       <p style="margin:0 0 16px 0;">
         Thank you for your interest in Five Tables — an invitation-led private
-        community for Black professionals in London.
+        members club for Black professionals in London.
       </p>
       <p style="margin:0 0 16px 0;">
         Your early access request has been received and will be reviewed.
@@ -139,7 +139,7 @@ export function applicantConfirmationText(name: string) {
   return [
     `Dear ${name},`,
     "",
-    "Thank you for your interest in Five Tables — an invitation-led private community for Black professionals in London.",
+    "Thank you for your interest in Five Tables — an invitation-led private members club for Black professionals in London.",
     "",
     "Your early access request has been received and will be reviewed.",
     "We will be in touch if a place becomes available.",

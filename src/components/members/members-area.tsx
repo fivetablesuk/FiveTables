@@ -41,6 +41,29 @@ export type WaitlistPerson = {
   createdAt: string | Date;
   memberId?: string | null;
   accountStatus?: "none" | "approved" | "pending" | "suspended";
+  applicationStatus?: "none" | "invited" | "submitted" | "approved" | "declined";
+  application?: {
+    profession: string | null;
+    organisation: string | null;
+    city: string | null;
+    linkedin: string | null;
+    achievement: string | null;
+    trajectory: string | null;
+    contribution: string | null;
+    characterStatement: string | null;
+    callAvailability: string | null;
+    nearLondon: boolean | null;
+    jobTitle: string | null;
+    professionalLevel: string | null;
+    professionalLevelOther: string | null;
+    professionalExperience: string | null;
+    hearAbout: string | null;
+    referredBy: string | null;
+    referrerRelationship: string | null;
+    experiences: string | null;
+    socialSetting: string | null;
+    submittedAt: string | Date | null;
+  } | null;
 };
 
 export type AdminMember = {
@@ -574,25 +597,32 @@ export function MembersArea({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tab, isAdmin]);
 
-  async function inviteFromWaitlist(id: string) {
+  async function inviteFromWaitlist(
+    id: string,
+    action: "send_application" | "admit_cohort",
+  ) {
     setInviteBusyId(id);
     setInviteMessage(null);
     try {
       const response = await fetch("/api/admin/waitlist", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ id }),
+        body: JSON.stringify({ id, action }),
       });
       const data = (await response.json()) as {
         error?: string;
         entries?: WaitlistPerson[];
       };
       if (!response.ok) {
-        setInviteMessage(data.error || "Unable to send invite.");
+        setInviteMessage(data.error || "Unable to update this waiting-list request.");
         return;
       }
       if (data.entries) setWaitlist(data.entries);
-      setInviteMessage("Invite sent. They can set a password from the email.");
+      setInviteMessage(
+        action === "admit_cohort"
+          ? "Cohort Member created. They can set a password from the email."
+          : "Application form sent. They stay on the waiting list until they apply and complete the vetting call.",
+      );
       const membersResponse = await fetch("/api/admin/members");
       const membersData = (await membersResponse.json()) as {
         members?: AdminMember[];
@@ -601,7 +631,7 @@ export function MembersArea({
         setAdminMembers(membersData.members);
       }
     } catch {
-      setInviteMessage("Unable to send invite. Please try again.");
+      setInviteMessage("Unable to update this waiting-list request. Please try again.");
     } finally {
       setInviteBusyId(null);
     }
@@ -705,7 +735,7 @@ export function MembersArea({
     <div className="member-app min-h-svh bg-background text-foreground">
       <div className="member-preview-bar">
         <span>Members’ Area</span>
-        <span>Your community</span>
+        <span>Your members club</span>
       </div>
 
       <header className="member-header">
@@ -846,7 +876,7 @@ export function MembersArea({
               {renderWelcome(
                 "Welcome back",
                 `Welcome back, ${session.firstName}`,
-                "Good company. Meaningful connections. A community to call your own.",
+                "Good company. Meaningful connections. A members club to call your own.",
               )}
 
               <div className="member-summary">
@@ -968,8 +998,8 @@ export function MembersArea({
               )}
               <div className="member-exchange-band">
                 <div>
-                  <p className="member-label">Five sectors. One community.</p>
-                  <h2>Meet the people across your wider community.</h2>
+                  <p className="member-label">Five sectors. One members club.</p>
+                  <h2>Meet the people across your wider members club.</h2>
                   <p>
                     {directory.length} approved{" "}
                     {directory.length === 1 ? "member" : "members"} across the
@@ -1032,7 +1062,7 @@ export function MembersArea({
               {renderWelcome(
                 "Table conversations",
                 "Discussions",
-                "Share ideas, questions and introductions with the community.",
+                "Share ideas, questions and introductions with the members club.",
               )}
               <form className="member-section member-compose" onSubmit={postDiscussion}>
                 <input
@@ -1162,7 +1192,7 @@ export function MembersArea({
                 <p className="member-label">A place among your peers.</p>
                 <h2>
                   Your Table is your professional home. Five Tables is your wider
-                  community.
+                  members club.
                 </h2>
                 <p>
                   Beyond your Table — join the wider conversation across all five
@@ -1208,7 +1238,7 @@ export function MembersArea({
               {renderWelcome(
                 "Admin",
                 "Approvals",
-                "Account access and membership tier requests — review before payment. Waitlist joins appear under Early Access.",
+                "Account access and membership tier requests — review before payment. Waiting-list applications appear under Early Access.",
               )}
               <section className="member-section" style={{ marginBottom: 28 }}>
                 <p className="member-label">Latest early access</p>
@@ -1388,7 +1418,7 @@ export function MembersArea({
               {renderWelcome(
                 "Admin",
                 "Early Access",
-                "Everyone who registered interest. Invite them into the Members’ Area when ready.",
+                "Everyone who registered interest stays here until you send the application form. After the form and vetting call, admit them as a Cohort Member.",
               )}
               <div className="member-directory-filters">
                 <div className="member-search">
@@ -1447,31 +1477,84 @@ export function MembersArea({
                       </div>
                       <div style={{ display: "grid", gap: 8, justifyItems: "end" }}>
                         <span className="member-label">
-                          {person.accountStatus === "approved"
-                            ? "Already a member"
-                            : person.accountStatus === "pending"
-                              ? "Account pending"
-                              : person.accountStatus === "suspended"
-                                ? "Suspended"
-                                : "Not invited"}
+                          {person.accountStatus === "approved" ||
+                          person.applicationStatus === "approved"
+                            ? "Cohort Member"
+                            : person.applicationStatus === "submitted"
+                              ? "Application received"
+                              : person.applicationStatus === "invited"
+                                ? "Application sent"
+                                : person.accountStatus === "pending"
+                                  ? "Account pending"
+                                  : person.accountStatus === "suspended"
+                                    ? "Suspended"
+                                    : "Waiting list"}
                         </span>
-                        <button
-                          type="button"
-                          className="member-chip"
-                          disabled={
-                            inviteBusyId === person.id ||
-                            person.accountStatus === "approved"
-                          }
-                          onClick={() => inviteFromWaitlist(person.id)}
-                        >
-                          {inviteBusyId === person.id
-                            ? "Inviting…"
-                            : person.accountStatus === "approved"
-                              ? "Invited"
-                              : person.accountStatus === "pending"
-                                ? "Resend invite"
-                                : "Invite"}
-                        </button>
+                        {person.applicationStatus === "submitted" &&
+                        person.application ? (
+                          <details className="member-label" style={{ textAlign: "right" }}>
+                            <summary>View application</summary>
+                            <p>{person.application.jobTitle || person.application.profession}</p>
+                            <p>
+                              {person.application.professionalLevel}
+                              {person.application.professionalLevelOther
+                                ? ` · ${person.application.professionalLevelOther}`
+                                : ""}
+                            </p>
+                            <p>{person.application.professionalExperience}</p>
+                            <p>
+                              {person.application.nearLondon == null
+                                ? person.application.city
+                                : person.application.nearLondon
+                                  ? "Based in or near London"
+                                  : "Not based in or near London"}
+                            </p>
+                            <p>{person.application.linkedin}</p>
+                            <p>{person.application.hearAbout}</p>
+                            <p>{person.application.referredBy}</p>
+                            <p>{person.application.referrerRelationship}</p>
+                            <p>{person.application.experiences}</p>
+                            <p>{person.application.socialSetting}</p>
+                            {person.application.achievement ? (
+                              <p>{person.application.achievement}</p>
+                            ) : null}
+                          </details>
+                        ) : null}
+                        {person.applicationStatus === "submitted" ? (
+                          <button
+                            type="button"
+                            className="member-chip"
+                            disabled={inviteBusyId === person.id}
+                            onClick={() =>
+                              inviteFromWaitlist(person.id, "admit_cohort")
+                            }
+                          >
+                            {inviteBusyId === person.id
+                              ? "Admitting…"
+                              : "Admit Cohort Member"}
+                          </button>
+                        ) : (
+                          <button
+                            type="button"
+                            className="member-chip"
+                            disabled={
+                              inviteBusyId === person.id ||
+                              person.accountStatus === "approved" ||
+                              person.applicationStatus === "approved"
+                            }
+                            onClick={() =>
+                              inviteFromWaitlist(person.id, "send_application")
+                            }
+                          >
+                            {inviteBusyId === person.id
+                              ? "Sending…"
+                              : person.applicationStatus === "invited"
+                                ? "Resend form"
+                                : person.accountStatus === "approved"
+                                  ? "Admitted"
+                                  : "Send application"}
+                          </button>
+                        )}
                       </div>
                     </article>
                   ))}

@@ -24,7 +24,7 @@ import { listWaitlistEntries } from "@/lib/waitlist-queries";
 
 export const metadata: Metadata = {
   title: "Members’ Area",
-  description: "Your community at Five Tables.",
+  description: "Your members club at Five Tables.",
 };
 
 async function MembersGate() {

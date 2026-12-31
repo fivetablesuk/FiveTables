@@ -47,7 +47,7 @@ export default async function ExperienceDetailPage({
       : null;
 
   const hero = experience.heroImage ?? experience.image;
-  const ctaHref = experience.ctaHref ?? "/apply";
+  const ctaHref = experience.ctaHref ?? "/#early-access";
   const ctaLabel = experience.ctaLabel ?? "Register Your Interest";
 
   return (

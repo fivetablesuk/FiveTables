@@ -7,7 +7,7 @@ import { SiteHeader } from "@/components/site-header";
 export const metadata: Metadata = {
   title: "Founding Table Hosts",
   description:
-    "Founding hosts across medicine, law, finance, technology and business — Five Sectors. One Community.",
+    "Founding hosts across medicine, law, finance, technology and business — Five Sectors. One Members Club.",
 };
 
 type Host = {
@@ -187,10 +187,10 @@ export default function FoundingTableHostsPage() {
           <div className="mx-auto max-w-2xl text-center">
             <p className="eyebrow mb-4">Join Five Tables</p>
             <h2 className="mb-4 font-serif text-[clamp(1.65rem,5vw,2.5rem)] font-normal text-foreground">
-              Five Sectors. One Community.
+              Five Sectors. One Members Club.
             </h2>
             <div className="mx-auto mb-8 h-px w-10 bg-primary" aria-hidden />
-            <Link href="/apply" className="btn-gold">
+            <Link href="/#early-access" className="btn-gold">
               Register Your Interest
             </Link>
           </div>

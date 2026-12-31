@@ -85,7 +85,7 @@ export function ProfileCompletion({ session }: { session: MemberSession }) {
       <h1 style={{ textAlign: "left" }}>Complete your profile</h1>
       <p style={{ textAlign: "left" }}>
         Before you enter the Members’ Area, tell us a little about yourself so
-        the community can recognise you.
+        the members club can recognise you.
       </p>
 
       <form className="space-y-5" onSubmit={onSubmit} style={{ marginTop: 28 }}>

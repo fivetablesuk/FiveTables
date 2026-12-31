@@ -29,12 +29,12 @@ export default function Home() {
           <div className="hero-overlay" aria-hidden />
           <div className="home-hero-content relative z-10 animate-rise text-center">
             <p className="eyebrow hero-eyebrow">
-              A Private Community for Black Professionals
+              A Private Members Club for Black Professionals
             </p>
             <h1 className="home-title">Five Tables</h1>
-            <p className="home-tagline">The Calibre of Our Community.</p>
+            <p className="home-tagline">The Calibre of Our Members Club.</p>
             <p className="hero-description">
-              An invitation-led community across five sectors — good company and
+              An invitation-led members club across five sectors — good company and
               exceptional conversation.
             </p>
             <a href="#early-access" className="btn-gold gold-button">
@@ -50,10 +50,10 @@ export default function Home() {
         >
           <div className="home-tables-heading">
             <p className="eyebrow">The Tables</p>
-            <h2 id="home-tables-title">Five Sectors. One Community.</h2>
+            <h2 id="home-tables-title">Five Sectors. One Members Club.</h2>
             <p className="home-tables-description">
               Every member has a professional home within Five Tables and access
-              to a wider cross-sector community.
+              to a wider cross-sector members club.
             </p>
           </div>
           <div className="sector-grid">

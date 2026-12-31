@@ -2,6 +2,10 @@ import { Resend } from "resend";
 import { getAppUrl } from "@/lib/app-url";
 import { assertResendSent } from "@/lib/resend-result";
 import {
+  applicationInviteHtml,
+  applicationInviteText,
+  applicationReceivedAdminHtml,
+  applicationReceivedAdminText,
   memberApprovedHtml,
   memberApprovedText,
   memberInviteHtml,
@@ -90,6 +94,40 @@ export async function sendPasswordResetEmail(payload: {
     html: passwordResetHtml(payload.name, resetUrl),
   });
   assertResendSent(result, "Password reset email");
+}
+
+export async function sendApplicationInviteEmail(payload: {
+  name: string;
+  email: string;
+  token: string;
+}) {
+  const resend = getResend();
+  const applyUrl = `${getAppUrl()}/apply?token=${encodeURIComponent(payload.token)}`;
+
+  const result = await resend.emails.send({
+    from: getFromAddress(),
+    to: payload.email,
+    subject: "Your Five Tables application form",
+    text: applicationInviteText(payload.name, applyUrl),
+    html: applicationInviteHtml(payload.name, applyUrl),
+  });
+  assertResendSent(result, "Application invite email");
+}
+
+export async function sendApplicationReceivedAdminEmail(payload: {
+  name: string;
+  email: string;
+}) {
+  const resend = getResend();
+  const result = await resend.emails.send({
+    from: getFromAddress(),
+    to: getAdminInbox(),
+    replyTo: payload.email,
+    subject: `Cohort application — ${payload.name}`,
+    text: applicationReceivedAdminText(payload),
+    html: applicationReceivedAdminHtml(payload),
+  });
+  assertResendSent(result, "Application received admin email");
 }
 
 export async function sendMemberInviteEmail(payload: {

@@ -6,7 +6,7 @@ export function SiteFooter() {
           Five Tables
         </p>
         <p className="font-serif text-[0.9rem] font-light italic text-[#C8C2B6] sm:text-[0.95rem]">
-          Five Sectors. One Community.
+          Five Sectors. One Members Club.
         </p>
         <p className="text-[0.58rem] tracking-[0.28em] text-primary uppercase sm:text-[0.62rem]">
           Value · Representation · Impact

@@ -29,7 +29,7 @@ const CRITERIA = [
 ] as const;
 
 const BENEFITS = [
-  "Access to the private Five Tables community",
+  "Access to the private Five Tables members club",
   "Invitations to curated experiences",
   "Cross-sector and sector-specific gatherings",
   "Private members’ event calendar",
@@ -41,18 +41,18 @@ const BENEFITS = [
 const STEPS = [
   {
     numeral: "01",
-    title: "Apply",
-    body: "Submit an application.",
+    title: "Waitlist",
+    body: "Register your interest. Places stay on the waiting list until we invite you to apply.",
   },
   {
     numeral: "02",
-    title: "Review",
-    body: "Applications are assessed against the community’s membership standards.",
+    title: "Cohort Member",
+    body: "Complete the full application form and a vetting call. Approved applicants join as Cohort Members.",
   },
   {
     numeral: "03",
-    title: "Welcome",
-    body: "Approved applicants receive an invitation to activate membership.",
+    title: "Table Member",
+    body: "Buy a Table membership when you are ready. Paid membership begins after approval and payment.",
   },
 ] as const;
 
@@ -107,7 +107,7 @@ export default function MembershipPage() {
             </p>
             <p className="mb-10 text-[0.92rem] font-light leading-[1.75] text-[#C8C2B6]">
               Annual membership provides access to the private Five Tables
-              community, curated experiences programme and membership platform.
+              members club, curated experiences programme and membership platform.
             </p>
             <ul className="mx-auto mb-8 max-w-[28rem] space-y-3 text-left">
               {BENEFITS.map((benefit) => (
@@ -147,10 +147,11 @@ export default function MembershipPage() {
             ))}
           </div>
           <p className="mx-auto mt-12 max-w-[30rem] text-[0.85rem] font-light leading-[1.7] text-[#8A847A]">
-            Membership is never activated automatically following application.
+            Cohort membership follows the application and vetting call. Table
+            membership is never activated automatically.
           </p>
           <div className="mt-12">
-            <Link href="/apply" className="btn-gold">
+            <Link href="/#early-access" className="btn-gold">
               Register Your Interest
             </Link>
           </div>
